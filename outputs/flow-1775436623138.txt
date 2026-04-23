@@ -1,0 +1,20 @@
+# Auto-generated flow
+
+# Step 1: Login
+FILL | email-input | username: rkavinarvind@gmail.com
+WAIT | 500
+FILL | input[type="password"] | password:Kavin#il01
+WAIT | 500
+SCREENSHOT | 02-login.png
+CLICK | submit-button
+WAIT | 3000
+SCREENSHOT | 03-logged-in.png
+
+# Step 2: Navigate links
+CLICK_ALL_LINKS | nav-links
+WAIT | 2000
+
+# Step 3: Logout
+CLICK | logout
+WAIT | 2000
+SCREENSHOT | 99-logout.png

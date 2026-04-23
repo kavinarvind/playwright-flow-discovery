@@ -1,0 +1,6 @@
+Step,UserAction,Transaction,TestData
+1,Navigate to home,Start,
+2,Enter search term,Search,query=macbook
+3,Submit search,SubmitSearch,
+4,View search results,ViewResults,
+5,View product from results,ViewProduct,

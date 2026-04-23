@@ -1,0 +1,22 @@
+{
+  "flows": [
+    {
+      "name": "Cart & Checkout",
+      "pages": [
+        {
+          "url": "https://demo.opencart.com/",
+          "title": "Just a moment...",
+          "pageType": "cart",
+          "score": 10,
+          "depth": 0
+        }
+      ],
+      "avgScore": 10,
+      "priority": "high"
+    }
+  ],
+  "summary": {
+    "totalPages": 1,
+    "totalFlows": 1
+  }
+}

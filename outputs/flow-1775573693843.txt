@@ -1,0 +1,15 @@
+# Auto-generated flow
+
+# Step 1: Navigate
+NAVIGATE | https://secure.ileadtaxvault.com/accounts/login/?next=/
+WAIT | 2000
+SCREENSHOT | 01-start.png
+
+# Step 2: Navigate links
+CLICK_ALL_LINKS | .sidebar a, aside a, nav a
+WAIT | 2000
+
+# Step 3: Logout
+CLICK | logout
+WAIT | 2000
+SCREENSHOT | 99-logout.png

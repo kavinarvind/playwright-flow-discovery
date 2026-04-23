@@ -1,0 +1,25 @@
+{
+  "discoveryTime": "2026-04-07T05:24:27.553Z",
+  "startUrl": "https://jpetstore.aspectran.com/",
+  "userInstructions": "Traverse critical business scenarios and identify 3 performance test script traversal flows",
+  "totalFlows": 1,
+  "flows": [
+    {
+      "name": "Login Flow",
+      "startUrl": "https://jpetstore.aspectran.com/",
+      "steps": [
+        {
+          "stepNumber": 1,
+          "url": "https://jpetstore.aspectran.com/",
+          "title": "JPetStore Demo",
+          "pageType": "unknown",
+          "screenshot": "iVBORw0KGgoAAAANSUhEUgAABQAAAALQCAIAAABAH0oBAAAQAElEQVR4nOydBWAT1x/HT5JLLYW1hRpSrDgUKe7ubsNtf3ywYWNj...",
+          "elements": [],
+          "insights": "Error: messages.0.content.0.image.source.base64: The image was specified using the image/jpeg media type, but the image appears to be a image/png image"
+        }
+      ],
+      "playwrightCode": [],
+      "discovered": "2026-04-07T05:24:21.773Z"
+    }
+  ]
+}

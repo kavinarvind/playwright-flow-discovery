@@ -1,0 +1,21 @@
+# Auto-generated flow
+
+# Step 1: Navigate
+NAVIGATE | https://starbucks.com
+WAIT | 2000
+SCREENSHOT | 01-start.png
+
+# Step 2: Login
+FILL | email-input | rkavinarvind@gmail.com
+WAIT | 500
+FILL | input[type="password"] | Starbucks#1
+WAIT | 500
+SCREENSHOT | 02-login.png
+CLICK | submit-button
+WAIT | 3000
+SCREENSHOT | 03-logged-in.png
+
+# Step 3: Logout
+CLICK | logout
+WAIT | 2000
+SCREENSHOT | 99-logout.png

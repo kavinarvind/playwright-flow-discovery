@@ -1,0 +1,7 @@
+# Starbucks Login Flow Example
+# Use the actual login page URL, not just the homepage
+
+https://www.starbucks.com/account/signin
+rkavinarvind@gmail.com
+Starbucks#1
+signout

@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vision Flow Discovery - Playwright Recorder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        input[type="text"],
+        input[type="url"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+
+        .hint {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        #status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        #status.info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border-left: 4px solid #1976d2;
+        }
+
+        #status.success {
+            background: #e8f5e9;
+            color: #388e3c;
+            border-left: 4px solid #388e3c;
+        }
+
+        #status.error {
+            background: #ffebee;
+            color: #c62828;
+            border-left: 4px solid #c62828;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s;
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+
+        #results {
+            display: none;
+        }
+
+        .flow-item {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .flow-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .flow-name {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .flow-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .stat-badge {
+            background: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .step-list {
+            margin-top: 15px;
+        }
+
+        .step-item {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .step-number {
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .step-details {
+            flex: 1;
+        }
+
+        .step-page-type {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .step-url {
+            font-size: 13px;
+            color: #666;
+            margin-top: 3px;
+        }
+
+        .code-block {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            padding: 6px 15px;
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+            border: none;
+        }
+
+        .copy-btn:hover {
+            background: #5568d3;
+        }
+
+        .back-link {
+            display: inline-block;
+            color: white;
+            text-decoration: none;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+
+        .back-link:hover {
+            background: rgba(255,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">← Back to Home</a>
+        
+        <header>
+            <h1>🔮 Vision Flow Discovery</h1>
+            <p class="subtitle">AI-powered automatic test flow generation using Claude Vision</p>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label for="url">🌐 Website URL</label>
+                <input 
+                    type="url" 
+                    id="url" 
+                    placeholder="https://example.com"
+                    required
+                >
+                <p class="hint">Enter the URL where flow discovery should start</p>
+            </div>
+
+            <div class="form-group">
+                <label for="instructions">📝 Instructions (Optional)</label>
+                <textarea 
+                    id="instructions" 
+                    placeholder="Example: Login with username 'j2ee' and password 'j2ee', then browse products"
+                ></textarea>
+                <p class="hint">Provide specific guidance for what flows to discover (credentials, specific actions, etc.)</p>
+            </div>
+
+            <div class="form-group">
+                <label for="maxSteps">🎯 Maximum Steps per Flow</label>
+                <input 
+                    type="number" 
+                    id="maxSteps" 
+                    value="5" 
+                    min="1" 
+                    max="10"
+                >
+                <p class="hint">How many steps to execute in each discovered flow (1-10)</p>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" id="startBtn" onclick="startDiscovery()">
+                    🚀 Start Discovery
+                </button>
+                <button class="btn-secondary" onclick="reset()">
+                    🔄 Reset
+                </button>
+            </div>
+
+            <div id="status"></div>
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-fill"></div>
+            </div>
+        </div>
+
+        <div id="results" class="card">
+            <h2>📊 Discovery Results</h2>
+            <div id="flowResults"></div>
+        </div>
+    </div>
+
+    <script>
+        let discoveryRunning = false;
+
+        function showStatus(message, type = 'info') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = type;
+            status.style.display = 'block';
+        }
+
+        function hideStatus() {
+            document.getElementById('status').style.display = 'none';
+        }
+
+        function showProgress() {
+            document.getElementById('progressBar').style.display = 'block';
+        }
+
+        function hideProgress() {
+            document.getElementById('progressBar').style.display = 'none';
+        }
+
+        async function startDiscovery() {
+            const url = document.getElementById('url').value.trim();
+            const instructions = document.getElementById('instructions').value.trim();
+            const maxSteps = parseInt(document.getElementById('maxSteps').value);
+
+            if (!url) {
+                showStatus('❌ Please enter a URL', 'error');
+                return;
+            }
+
+            // Validate URL
+            try {
+                new URL(url);
+            } catch (e) {
+                showStatus('❌ Please enter a valid URL', 'error');
+                return;
+            }
+
+            if (discoveryRunning) {
+                showStatus('⚠️ Discovery is already running', 'error');
+                return;
+            }
+
+            discoveryRunning = true;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('results').style.display = 'none';
+            showProgress();
+            showStatus('🔮 Starting vision-based flow discovery... This may take a few minutes.', 'info');
+
+            try {
+                const response = await fetch('/api/discover-flows-vision', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        url: url,
+                        instructions: instructions || null,
+                        maxSteps: maxSteps
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.message || result.error || 'Discovery failed');
+                }
+
+                hideProgress();
+                showStatus(`✅ Discovery complete! Found ${result.totalFlows} flow(s) with ${result.flows.reduce((sum, f) => sum + f.steps.length, 0)} total steps`, 'success');
+                displayResults(result);
+
+            } catch (error) {
+                hideProgress();
+                showStatus(`❌ Error: ${error.message}`, 'error');
+                console.error('Discovery error:', error);
+            } finally {
+                discoveryRunning = false;
+                document.getElementById('startBtn').disabled = false;
+            }
+        }
+
+        function displayResults(result) {
+            const resultsDiv = document.getElementById('results');
+            const flowResults = document.getElementById('flowResults');
+            
+            let html = '';
+
+            result.flows.forEach((flow, index) => {
+                html += `
+                    <div class="flow-item">
+                        <div class="flow-header">
+                            <div class="flow-name">${flow.name}</div>
+                            <div class="flow-stats">
+                                <span class="stat-badge">📍 ${flow.steps.length} Steps</span>
+                                <span class="stat-badge">⏱️ ${new Date(flow.discovered).toLocaleTimeString()}</span>
+                            </div>
+                        </div>
+
+                        <div class="step-list">
+                            ${flow.steps.map((step, i) => `
+                                <div class="step-item">
+                                    <div class="step-number">${step.stepNumber}</div>
+                                    <div class="step-details">
+                                        <div class="step-page-type">${step.pageType || 'Unknown Page'}</div>
+                                        <div class="step-url">${step.url}</div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="code-header">
+                            <strong>Generated Playwright Code:</strong>
+                            <button class="copy-btn" onclick="copyCode('code-${index}')">📋 Copy</button>
+                        </div>
+                        <div class="code-block" id="code-${index}">
+const { test, expect } = require('@playwright/test');
+
+test('${flow.name}', async ({ page }) => {
+    await page.goto('${flow.startUrl}');
+    await page.waitForLoadState('networkidle');
+    
+${flow.playwrightCode.map((code, i) => `    // Step ${i + 1}
+    ${code}`).join('\n    \n')}
+    
+    await expect(page).toHaveURL(/.+/);
+});
+                        </div>
+                    </div>
+                `;
+            });
+
+            flowResults.innerHTML = html;
+            resultsDiv.style.display = 'block';
+        }
+
+        function copyCode(elementId) {
+            const codeBlock = document.getElementById(elementId);
+            const text = codeBlock.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showStatus('✅ Code copied to clipboard!', 'success');
+                setTimeout(hideStatus, 3000);
+            }).catch(err => {
+                showStatus('❌ Failed to copy code', 'error');
+            });
+        }
+
+        function reset() {
+            document.getElementById('url').value = '';
+            document.getElementById('instructions').value = '';
+            document.getElementById('maxSteps').value = '5';
+            document.getElementById('results').style.display = 'none';
+            hideStatus();
+            hideProgress();
+        }
+
+        // Example URLs for quick testing
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlInput = document.getElementById('url');
+            urlInput.placeholder = 'https://jpetstore.aspectran.com';
+        });
+    </script>
+</body>
+</html>

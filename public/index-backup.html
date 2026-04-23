@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playwright HAR Recorder | Modern Dark Interface</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0e27;
+            background: linear-gradient(-45deg, #0a0e27, #1a1f3a, #2d1b69, #1e3a5f);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            padding: 20px;
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1380px;
+            margin: 0 auto;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+        }
+        
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--border-soft);
+            border-radius: 999px;
+            padding: 4px 10px;
+            background: rgba(76, 137, 199, 0.12);
+            color: rgb(182, 173, 86);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        
+        h1 {
+            margin: 14px 0 12px;
+            font-size: clamp(2rem, 4vw, 2.5rem);
+            line-height: 1.05;
+            color: #f1f3f7;
+        }
+        
+        .lead {
+            margin: 0 0 20px;
+            max-width: 56ch;
+            color: var(--text-dim);
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+        
+        .upload-section {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            background: var(--panel-soft);
+            padding: 22px;
+            margin-bottom: 20px;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 12px;
+            background: var(--panel-alt);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: "Consolas", monospace;
+            font-size: 0.9rem;
+            resize: vertical;
+        }
+        
+        textarea:focus {
+            outline: 2px solid var(--accent-soft);
+            outline-offset: 1px;
+        }
+        
+        label{
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 12px 0;
+            color: var(--text);
+            cursor: pointer;
+        }
+        
+        input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        
+        button {
+            border: 0;
+            border-radius: var(--radius-sm);
+            background: var(--accent);
+            color: white;
+            padding: 12px 16px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            transition: all 0.12s ease;
+            font-size: 0.95rem;
+        }
+        
+        button:hover {
+            transform: translateY(-1px);
+            background: #6594c1;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px rgba(0, 0, 0, 0.18);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        button.loading {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .processed-layout {
+            display: grid;
+            grid-template-columns: 300px minmax(0, 1fr);
+            gap: 14px;
+            align-items: start;
+        }
+        
+        .variables-sidebar {
+            position: sticky;
+            top: 12px;
+        }
+        
+        .download-btn {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+            text-decoration: none;
+            text-align: center;
+        }
+        
+        .card {
+            margin-top: 18px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            background: var(--panel-soft);
+        }
+        
+        .card h2 {
+            font-size: 1.1rem;
+            margin: 0 0 12px;
+            color: #f1f3f7;
+        }
+        
+        .variables-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        
+        .variable-row {
+            border: 1px solid var(--border);
+border-radius: var(--radius-sm);
+            background: var(--panel-alt);
+            padding: 6px 8px;
+        }
+        
+        .variable-key {
+            font-family: "JetBrains Mono", "Consolas", monospace;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: rgb(86, 136, 182);
+            margin-bottom: 3px;
+            word-break: break-word;
+        }
+        
+        .variable-value {
+            font-family: "JetBrains Mono", "Consolas", monospace;
+            font-size: 0.8rem;
+            color: var(--text);
+            word-break: break-word;
+            max-height: 4.8em;
+            overflow-y: auto;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 40px;
+            background: var(--panel-alt);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 12px 0;
+            border: 1px solid var(--border);
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        
+        .log-container {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: "Consolas", monospace;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+        
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 8px 10px;
+            border-radius: 4px;
+            border-left: 3px solid;
+        }
+        
+        .log-entry.info {
+            background: rgba(33, 150, 243, 0.1);
+            color: #64b5f6;
+            border-left-color: #2196f3;
+        }
+        
+        .log-entry.success {
+            background: rgba(76, 175, 80, 0.1);
+            color: #81c784;
+            border-left-color: #4caf50;
+        }
+        
+        .log-entry.error {
+            background: rgba(244, 67, 54, 0.1);
+            color: #e57373;
+            border-left-color: #f44336;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--panel-alt);
+            padding: 16px;
+        }
+        
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            margin-bottom: 6px;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        
+        th, td {
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            padding: 10px;
+            vertical-align: top;
+        }
+        
+        th {
+            background: var(--panel-alt);
+            font-weight: 600;
+            color: #f1f3f7;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .request-wrap {
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--panel-alt);
+            padding: 12px;
+        }
+        
+        .request-header {
+            font-weight: 700;
+            color: #f1f3f7;
+            margin-bottom: 10px;
+        }
+        
+        .inline-versions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        
+        .version-col {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .version-label {
+            font-weight: 700;
+            color: rgb(182, 173, 86);
+            font-size: 0.85rem;
+        }
+        
+        .url-value {
+            background: var(--code-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 8px;
+            font-family: "JetBrains Mono", "Consolas", monospace;
+            font-size: 0.85rem;
+            color: #cfd3d8;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .var-highlight {
+            background: rgba(255, 214, 102, 0.25);
+            border: 1px solid rgba(255, 214, 102, 0.5);
+            border-radius: 4px;
+            padding: 2px 4px;
+            color: #fff1bf;
+            font-weight: 600;
+        }
+        
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        .browser-preview {
+            margin: 16px 0;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            background: var(--panel-alt);
+        }
+        
+        .browser-preview img {
+            width: 100%;
+            display: block;
+        }
+        
+        @media (max-width: 900px) {
+            .processed-layout {
+                grid-template-columns: 1fr;
+            }
+            .variables-sidebar {
+                position: static;
+            }
+            .inline-versions {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div>
+            <span class="eyebrow">Intelligent Correlation</span>
+            <h1>🎬 Playwright HAR Recorder</h1>
+            <p class="lead">Modern browser automation with HAR recording, correlation detection, and JMeter export</p>
+        </div>
+        
+        <!-- Upload Section -->
+        <div id="uploadSection" class="upload-section section active">
+            <h2 style="margin: 0 0 12px; font-size: 1.15rem;">📝 Flow Input</h2>
+            <textarea id="flowInput" placeholder="https://example.com
+username: user@email.com
+password: myPassword123
+click all footer links
+signout">https://secure.ileadtaxvault.com/accounts/login/?next=/
+username: rkavinarvind@gmail.com
+password: Kavin#il01
+Click all the links in sidebar
+signout</textarea>
+            
+            <label>
+                <input type="checkbox" id="headlessMode">
+                <span>🚀 Headless Mode (Run browser in background)</span>
+            </label>
+            
+            <button id="startBtn" onclick="startRecording()">▶️ Start Recording</button>
+            
+            <div style="margin-top: 16px; padding: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 6px;">
+                <div style="font-size: 0.85rem; color: var(--text-dim);">
+                    <strong>💡 Flow Syntax:</strong><br>
+                    • URL → Navigate<br>
+                    • Text → Fill input<br>
+                    • "click all X links" → Click all matching links<br>
+                    • "signout" → Find & click logout button
+                </div>
+            </div>
+        </div>
+        
+        <!-- Progress Section -->
+        <div id="progressSection" class="section">
+            <h2 style="margin: 0 0 12px; font-size: 1.15rem;">📊 Live Progress</h2>
+            <div class="progress-bar">
+                <div id="progressFill" class="progress-fill" style="width: 0%">0%</div>
+            </div>
+            <div id="progressText" style="text-align: center; color: var(--text-dim); margin-top: 8px; font-size: 0.85rem;"></div>
+            
+            <div id="browserPreview" class="browser-preview" style="display: none;">
+                <img id="browserImage" src="" alt="Loading browser view...">
+            </div>
+            
+            <h3 style="margin: 20px 0 10px; font-size: 1rem;">📝 Execution Log</h3>
+            <div id="logContainer" class="log-container"></div>
+        </div>
+        
+        <!-- Results Section -->
+        <div id="resultsSection" class="section">
+            <div class="processed-layout">
+                <!-- Variables Sidebar -->
+                <div class="variables-sidebar">
+                    <a id="downloadHar" href="#" class="download-btn">
+                        <button style="width: 100%;">📥 Download Modified HAR</button>
+                    </a>
+                    <a id="downloadJmx" href="#" class="download-btn">
+                        <button style="width: 100%;">🔧 Convert to JMeter JMX</button>
+                    </a>
+                    <a id="downloadRules" href="#" class="download-btn">
+                        <button style="width: 100%;">📄 Export Correlation Rules</button>
+                    </a>
+                    
+                    <div class="card">
+                        <h2>Extracted Variables</h2>
+                        <div id="variablesStack" class="variables-stack">
+                            <div style="text-align: center; padding: 20px; color: var(--text-dim);">
+                                No variables yet
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Main Pane -->
+                <div class="main-pane">
+                    <div class="card" style="margin-top: 0;">
+                        <h2>Request Scenario</h2>
+                        
+                        <div class="stats-grid" id="statsGrid">
+                            <!-- Stats cards populated by JavaScript -->
+                        </div>
+                        
+                        <h3 style="font-size: 1rem; margin: 16px 0 12px; color: #f1f3f7;">📊 Correlation Table</h3>
+                        <div style="max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm);">
+                            <table id="correlationsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Variable Name</th>
+                                        <th>Source Request</th>
+                                        <th>Destination Request</th>
+                                        <th>Type</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="4" style="text-align: center; padding: 20px; color: var(--text-dim);">
+                                            No correlations detected
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 style="font-size: 1rem; margin: 24px 0 12px; color: #f1f3f7;">🔄 Modified Requests (Before → After)</h3>
+                        <div id="rewrittenRequests" style="max-height: 600px; overflow-y: auto;">
+                            <div style="text-align: center; padding: 20px; color: var(--text-dim);">
+                                No modified requests
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let currentSessionId = null;
+        
+        // Socket.IO listeners
+        socket.on('log', (data) => {
+            if (data.sessionId === currentSessionId) {
+                addLog(data.type, data.message);
+            }
+        });
+        
+        socket.on('progress', (data) => {
+            if (data.sessionId === currentSessionId) {
+                const percent = Math.round((data.current / data.total) * 100);
+                updateProgress(percent, `${data.current}/${data.total}: ${data.step}`);
+            }
+        });
+        
+        socket.on('screenshot', (data) => {
+            if (data.sessionId === currentSessionId) {
+                const img = document.getElementById('browserImage');
+                const preview = document.getElementById('browserPreview');
+                img.src = 'data:image/jpeg;base64,' + data.image;
+                preview.style.display = 'block';
+            }
+        });
+        
+        socket.on('complete', (data) => {
+            if (data.sessionId === currentSessionId) {
+                completeRecording(data.sessionId);
+            }
+        });
+        
+        socket.on('error', (data) => {
+            if (data.sessionId === currentSessionId) {
+                addLog('error', 'Recording failed: ' + data.error);
+                enableStartButton();
+            }
+        });
+        
+        // Start recording
+        async function startRecording() {
+            const flowInput = document.getElementById('flowInput').value.trim();
+            if (!flowInput) {
+                alert('Please enter a flow');
+                return;
+            }
+            
+            const headless = document.getElementById('headlessMode').checked;
+            const startBtn = document.getElementById('startBtn');
+            
+            startBtn.disabled = true;
+            startBtn.classList.add('loading');
+            startBtn.textContent = '⏳ Recording...';
+            
+            hideSection('uploadSection');
+            showSection('progressSection');
+            
+            document.getElementById('logContainer').innerHTML = '';
+            updateProgress(0, 'Starting...');
+            
+            currentSessionId = Date.now().toString();
+            
+            try {
+                const response = await fetch('/api/record', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId: currentSessionId, flow: flowInput, headless })
+                });
+                
+                const result = await response.json();
+                if (!result.success) {
+                    throw new Error(result.error || 'Recording failed');
+                }
+            } catch (error) {
+                addLog('error', error.message);
+                enableStartButton();
+                showSection('uploadSection');
+                hideSection('progressSection');
+            }
+        }
+        
+        // Complete recording and analyze
+        async function completeRecording(sessionId) {
+            updateProgress(100, 'Complete! Analyzing HAR file...');
+            
+            try {
+                const response = await fetch(`/api/analyze-har/${sessionId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayAnalysis(data.analysis, sessionId);
+                    showSection('resultsSection');
+                    hideSection('progressSection');
+                    enableStartButton();
+                } else {
+                    addLog('error', 'HAR analysis failed: ' + data.error);
+                }
+            } catch (error) {
+                addLog('error', 'Analysis error: ' + error.message);
+            }
+        }
+        
+        // Display HAR analysis results
+        function displayAnalysis(analysis, sessionId) {
+            // Setup download links
+            document.getElementById('downloadHar').href = `/api/download/har/${sessionId}`;
+            document.getElementById('downloadJmx').href = `/api/download/jmx/${sessionId}`;
+            document.getElementById('downloadRules').href = `/api/download/rules/${sessionId}`;
+            
+            // Display statistics
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-label">Total Requests</div>
+                    <div class="stat-value">${analysis.rewrittenRequests.length}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Variables Detected</div>
+                    <div class="stat-value" style="color: #4caf50;">${Object.keys(analysis.variablesJson).length}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Correlations Found</div>
+                    <div class="stat-value" style="color: #ff9800;">${analysis.correlations.length}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Modified Requests</div>
+                    <div class="stat-value" style="color: #2196f3;">${analysis.rewrittenRequests.filter(r => Object.keys(r.destinationVariables).length > 0 || Object.keys(r.sourceVariables).length > 0).length}</div>
+                </div>
+            `;
+            
+            // Display variables sidebar
+            const variablesStack = document.getElementById('variablesStack');
+            if (Object.keys(analysis.variablesJson).length === 0) {
+                variablesStack.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-dim);">No variables detected</div>';
+            } else {
+                variablesStack.innerHTML = Object.entries(analysis.variablesJson).map(([key, value]) => `
+                    <div class="variable-row">
+                        <div class="variable-key">${escapeHtml(key)}</div>
+                        <div class="variable-value">${escapeHtml(value)}</div>
+                    </div>
+                `).join('');
+            }
+            
+            // Display correlations table
+            const tbody = document.querySelector('#correlationsTable tbody');
+            if (analysis.correlations.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 20px; color: var(--text-dim);">No correlations detected</td></tr>';
+            } else {
+                tbody.innerHTML = analysis.correlations.map(corr => `
+                    <tr>
+                        <td><code style="color: var(--accent); font-weight: 600;">${escapeHtml(corr.variableName)}</code></td>
+                        <td style="font-size: 0.85rem; color: var(--text-dim);">${escapeHtml(corr.sourceRequestName || 'Unknown')}</td>
+                        <td style="font-size: 0.85rem; color: var(--text-dim);">${escapeHtml(corr.destinationRequestName || 'Unknown')}</td>
+                        <td><span style="padding: 3px 8px; background: rgba(86, 136, 182, 0.2); border-radius: 4px; font-size: 0.8rem; color: rgb(182, 173, 86);">${escapeHtml(corr.extractionType)}</span></td>
+                    </tr>
+                `).join('');
+            }
+            
+            // Display modified requests (before/after)
+            const rewrittenDiv = document.getElementById('rewrittenRequests');
+            const modifiedRequests = analysis.rewrittenRequests.filter(r => 
+                Object.keys(r.destinationVariables).length > 0 || Object.keys(r.sourceVariables).length > 0
+            );
+            
+            if (modifiedRequests.length === 0) {
+                rewrittenDiv.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-dim);">No requests were modified</div>';
+            } else {
+                rewrittenDiv.innerHTML = modifiedRequests.map(req => {
+                    const hasDestVars = Object.keys(req.destinationVariables).length > 0;
+                    const hasSrcVars = Object.keys(req.sourceVariables).length > 0;
+                    
+                    return `
+                        <div class="request-wrap">
+                            <div class="request-header">
+                                R${req.index}: ${escapeHtml(req.method)} ${escapeHtml(req.name)}
+                                ${hasSrcVars ? '<span style="margin-left: 8px; padding: 2px 6px; background: rgba(76, 175, 80, 0.2); border-radius: 3px; font-size: 0.75rem; color: #81c784;">SOURCE</span>' : ''}
+                                ${hasDestVars ? '<span style="margin-left: 8px; padding: 2px 6px; background: rgba(33, 150, 243, 0.2); border-radius: 3px; font-size: 0.75rem; color: #64b5f6;">DESTINATION</span>' : ''}
+                            </div>
+                            
+                            ${hasDestVars ? `
+                                <div class="inline-versions">
+                                    <div class="version-col">
+                                        <div class="version-label">Original URL</div>
+                                        <div class="url-value">${escapeHtml(req.originalUrl)}</div>
+                                    </div>
+                                    <div class="version-col">
+                                        <div class="version-label">Modified URL (with variables)</div>
+                                        <div class="url-value">${highlightVariables(req.rewrittenUrl)}</div>
+                                    </div>
+                                </div>
+                                
+                                ${req.originalBody && req.originalBody !== req.rewrittenBody ? `
+                                    <div class="inline-versions" style="margin-top: 10px;">
+                                        <div class="version-col">
+                                            <div class="version-label">Original Body</div>
+                                            <div class="url-value">${escapeHtml(req.originalBody)}</div>
+                                        </div>
+                                        <div class="version-col">
+                                            <div class="version-label">Modified Body</div>
+                                            <div class="url-value">${highlightVariables(req.rewrittenBody)}</div>
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            ` : ''}
+                            
+                            ${hasSrcVars ? `
+                                <div style="margin-top: 10px; padding: 10px; background: rgba(76, 175, 80, 0.1); border-left: 3px solid #4caf50; border-radius: 4px;">
+                                    <div style="font-weight: 600; color: #81c784; margin-bottom: 6px;">Variables extracted from this response:</div>
+                                    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                                        ${Object.keys(req.sourceVariables).map(v => `<span class="var-highlight">\${${escapeHtml(v)}}</span>`).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+        
+        // Helper functions
+        function updateProgress(percent, step) {
+            const fill = document.getElementById('progressFill');
+            const text = document.getElementById('progressText');
+            fill.style.width = percent + '%';
+            fill.textContent = percent + '%';
+            text.textContent = step;
+        }
+        
+        function addLog(type, message) {
+            const container = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function enableStartButton() {
+            const startBtn = document.getElementById('startBtn');
+            startBtn.disabled = false;
+            startBtn.classList.remove('loading');
+            startBtn.textContent = '▶️ Start Recording';
+        }
+        
+        function showSection(id) {
+            document.getElementById(id).classList.add('active');
+        }
+        
+        function hideSection(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function highlightVariables(text) {
+            return escapeHtml(text).replace(/\$\{([^}]+)\}/g, '<span class="var-highlight">${$1}</span>');
+        }
+    </script>
+</body>
+</html>

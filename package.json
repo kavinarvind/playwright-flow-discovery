@@ -1,0 +1,27 @@
+{
+  "name": "playwright",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "record": "node recorder.js flow.txt output.har",
+    "debug": "node debug-selectors.js",
+    "convert": "node convert-to-flow.js input.txt flow.txt",
+    "full": "node convert-to-flow.js input.txt flow.txt && node recorder.js flow.txt output.har",
+    "web": "node server.js",
+    "start": "node server.js",
+    "test-claude": "node test-claude.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1024.0",
+    "@aws-sdk/credential-providers": "^3.1024.0",
+    "@playwright/mcp": "^0.0.70",
+    "crawlee": "^3.16.0",
+    "express": "^5.2.1",
+    "playwright": "^1.60.0-alpha-1774999321000",
+    "socket.io": "^4.8.3"
+  }
+}

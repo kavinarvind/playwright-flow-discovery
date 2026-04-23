@@ -1,0 +1,6 @@
+# Auto-generated flow
+
+# Step 1: Navigate
+NAVIGATE | https://www.google.com
+WAIT | 2000
+SCREENSHOT | 01-start.png

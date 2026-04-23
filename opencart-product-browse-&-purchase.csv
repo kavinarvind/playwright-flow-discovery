@@ -1,0 +1,7 @@
+Step,UserAction,Transaction,TestData
+1,Navigate to home,Start,
+2,Browse category,Browse,
+3,View product,ViewProduct,
+4,Add to cart,AddToCart,quantity=1
+5,View cart,Cart,
+6,Proceed to checkout,Checkout,

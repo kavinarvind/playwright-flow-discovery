@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playwright Trace Viewer | Modern Interface</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0e27;
+            background: linear-gradient(-45deg, #0a0e27, #1a1f3a, #2d1b69, #1e3a5f);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            color: white;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+        
+        .header h1 {
+            font-size: 1.8em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .back-btn {
+            padding: 12px 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 15px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            display: inline-block;
+        }
+        
+        .back-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+        
+        #trace-container {
+            width: 100%;
+            height: calc(100vh - 80px);
+            animation: fadeIn 0.5s ease;
+        }
+        
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 0;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: calc(100vh - 80px);
+            font-size: 1.8em;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(102, 126, 234, 0.3);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 15px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔍 Playwright Trace Viewer</h1>
+        <a href="/" class="back-btn">← Back to Home</a>
+    </div>
+    
+    <div id="trace-container">
+        <div class="loading">Loading trace viewer</div>
+    </div>
+    
+    <div style="padding: 30px; text-align: center; background: rgba(255, 255, 255, 0.02); margin: 20px;">
+        <h3 style="color: white; margin-bottom: 20px;">Alternative Options:</h3>
+        <a id="downloadTrace" href="#" download style="display: inline-block; padding: 15px 30px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; text-decoration: none; border-radius: 10px; font-weight: 600; margin: 10px;">
+            📥 Download Trace File
+        </a>
+        <div style="margin-top: 20px; color: rgba(255,255,255,0.7); font-size: 14px;">
+            <p>💡 If the viewer doesn't load, download the trace file and:</p>
+            <p>1. Visit <a href="https://trace.playwright.dev" target="_blank" style="color: #667eea;">trace.playwright.dev</a></p>
+            <p>2. Drag and drop the downloaded .zip file</p>
+        </div>
+    </div>
+    
+    <script>
+        const pathParts = window.location.pathname.split('/');
+        const sessionId = pathParts[pathParts.length - 1];
+        
+        const traceUrl = `/outputs/trace-${sessionId}.zip`;
+        
+        // Set download link
+        document.getElementById('downloadTrace').href = traceUrl;
+        document.getElementById('downloadTrace').download = `trace-${sessionId}.zip`;
+        
+        const container = document.getElementById('trace-container');
+        
+        // Check if trace file exists
+        fetch(traceUrl, { method: 'HEAD' })
+            .then(response => {
+                if (response.ok) {
+                    // The trace.playwright.dev viewer often has CORS issues with localhost
+                    // Show a helpful message
+                    container.innerHTML = `
+                        <div class="loading">
+                            ⚠️ Trace viewer may have CORS restrictions.<br><br>
+                            Please use the download button below to view the trace.
+                        </div>
+                    `;
+                    
+                    // Still try to load it, but it might not work
+                    setTimeout(() => {
+                        const iframe = document.createElement('iframe');
+                        iframe.src = `https://trace.playwright.dev/?trace=${encodeURIComponent(window.location.origin + traceUrl)}`;
+                        iframe.style.display = 'none'; // Hide initially
+                        
+                        // Try to detect if it loads
+                        iframe.onload = () => {
+                            iframe.style.display = 'block';
+                            container.innerHTML = '';
+                            container.appendChild(iframe);
+                        };
+                        
+                        container.appendChild(iframe);
+                    }, 1000);
+                } else {
+                    container.innerHTML = '<div class="loading">❌ Trace file not found. Recording may still be in progress.</div>';
+                }
+            })
+            .catch(error => {
+                container.innerHTML = '<div class="loading">❌ Error: ' + error.message + '</div>';
+            });
+    </script>
+</body>
+</html>

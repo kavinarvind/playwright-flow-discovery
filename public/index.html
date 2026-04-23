@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playwright HAR Recorder | Modern Dark Interface</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(0.98); }
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0e27;
+            background: linear-gradient(-45deg, #0a0e27, #1a1f3a, #2d1b69, #1e3a5f);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            padding: 20px;
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 50%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(118, 75, 162, 0.15) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            animation: fadeInUp 0.6s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 24px;
+            padding: 2px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.3));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 3.5em;
+            font-weight: 800;
+            margin-bottom: 15px;
+            letter-spacing: -2px;
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+        
+        .subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.3em;
+            font-weight: 300;
+            animation: fadeInUp 0.8s ease-out 0.4s both;
+        }
+        
+        .header-decoration {
+            width: 120px;
+            height: 5px;
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+            margin: 20px auto;
+            border-radius: 3px;
+            animation: fadeInUp 0.8s ease-out 0.6s both;
+        }
+        
+        .content-section {
+            margin-bottom: 30px;
+            display: none;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .content-section:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(102, 126, 234, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .content-section.active {
+            display: block;
+            animation: fadeInUp 0.5s ease-out;
+        }
+        
+        .section-title {
+            color: #ffffff;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .section-title::before {
+            content: '';
+            width: 5px;
+            height: 28px;
+            background: linear-gradient(180deg, #667eea, #764ba2);
+            border-radius: 3px;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 320px;
+            padding: 24px;
+            background: rgba(10, 14, 39, 0.7);
+            border: 2px solid rgba(102, 126, 234, 0.25);
+            border-radius: 14px;
+            font-family: 'Fira Code', 'Consolas', 'Courier New', monospace;
+            font-size: 15px;
+            color: #e0e0e0;
+            resize: vertical;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            line-height: 1.7;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: rgba(10, 14, 39, 0.9);
+            box-shadow: 0 0 0 5px rgba(102, 126, 234, 0.15),
+                        0 12px 24px rgba(0, 0, 0, 0.3);
+            transform: scale(1.01);
+        }
+        
+        textarea::placeholder {
+            color: rgba(255, 255, 255, 0.25);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 18px 36px;
+            font-size: 17px;
+            font-weight: 700;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .primary-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .primary-btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(102, 126, 234, 0.6);
+        }
+        
+        .primary-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .primary-btn.loading {
+            animation: pulse 1.8s ease-in-out infinite;
+        }
+        
+        .secondary-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(102, 126, 234, 0.5);
+            color: #667eea;
+            backdrop-filter: blur(10px);
+        }
+        
+        .secondary-btn:hover {
+            background: rgba(102, 126, 234, 0.15);
+            border-color: #667eea;
+            color: white;
+            transform: translateY(-3px);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 48px;
+            background: rgba(10, 14, 39, 0.7);
+            border-radius: 24px;
+            overflow: hidden;
+            margin-bottom: 30px;
+            border: 2px solid rgba(102, 126, 234, 0.25);
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+            background-size: 200% 100%;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            padding: 0 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .log-container {
+            background: rgba(10, 14, 39, 0.7);
+            border: 2px solid rgba(102, 126, 234, 0.25);
+            border-radius: 14px;
+            padding: 24px;
+            max-height: 450px;
+            overflow-y: auto;
+            font-family: 'Fira Code', 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.4);
+        }
+        
+        .log-entry {
+            margin-bottom: 12px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            animation: slideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-left: 4px solid;
+        }
+        
+        .log-entry.info {
+            background: rgba(33, 150, 243, 0.15);
+            color: #64b5f6;
+            border-left-color: #2196f3;
+        }
+        
+        .log-entry.success {
+            background: rgba(76, 175, 80, 0.15);
+            color: #81c784;
+            border-left-color: #4caf50;
+        }
+        
+        .log-entry.error {
+            background: rgba(244, 67, 54, 0.15);
+            color: #e57373;
+            border-left-color: #f44336;
+        }
+        
+        .download-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .download-btn {
+            flex: 1;
+            min-width: 200px;
+            padding: 18px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(102, 126, 234, 0.5);
+            border-radius: 14px;
+            color: #667eea;
+            text-decoration: none;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: block;
+            font-size: 15px;
+        }
+        
+        .download-btn:hover {
+            background: rgba(102, 126, 234, 0.25);
+            border-color: #667eea;
+            color: white;
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .view-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+        
+        .view-btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(102, 126, 234, 0.7);
+        }
+        
+        .browser-preview {
+            margin-top: 30px;
+            background: rgba(10, 14, 39, 0.8);
+            border: 2px solid rgba(102, 126, 234, 0.35);
+            border-radius: 18px;
+            padding: 24px;
+            display: none;
+        }
+        
+        .browser-preview.active {
+            display: block;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        .browser-preview h4 {
+            color: white;
+            margin-bottom: 18px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+        
+        .browser-preview img {
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        
+        .example-box {
+            background: rgba(10, 14, 39, 0.7);
+            border: 2px solid rgba(102, 126, 234, 0.25);
+            padding: 28px;
+            border-radius: 14px;
+            margin-top: 25px;
+        }
+        
+        .example-box h4 {
+            color: #ffffff;
+            margin-bottom: 18px;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+        
+        .example-box pre {
+            background: rgba(0, 0, 0, 0.35);
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+            font-family: 'Fira Code', 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.9);
+            border-left: 4px solid #667eea;
+            line-height: 1.7;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .stat-label {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9em;
+            margin-bottom: 8px;
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        th {
+            background: rgba(102, 126, 234, 0.2);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .var-highlight {
+            background: rgba(255, 214, 102, 0.25);
+            border: 1px solid rgba(255, 214, 102, 0.5);
+            border-radius: 4px;
+            padding: 2px 6px;
+            color: #fff1bf;
+            font-weight: 600;
+            font-family: 'Consolas', monospace;
+        }
+        
+        .request-viewer {
+            background: rgba(10, 14, 39, 0.5);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        
+        .url-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        
+        .url-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+        
+        .url-label {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.85em;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        
+        .url-value {
+            font-family: 'Consolas', monospace;
+            font-size: 0.9em;
+            word-break: break-all;
+            line-height: 1.6;
+        }
+        
+        /* Flow Discovery Styles */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid rgba(102, 126, 234, 0.3);
+        }
+        
+        .tab {
+            padding: 15px 30px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid transparent;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            cursor: pointer;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.6);
+            transition: all 0.3s ease;
+        }
+        
+        .tab:hover {
+            background: rgba(102, 126, 234, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .tab.active {
+            background: rgba(102, 126, 234, 0.15);
+            border-color: #667eea;
+            color: white;
+        }
+        
+        .tab-panel {
+            display: none;
+        }
+        
+        .tab-panel.active {
+            display: block;
+        }
+        
+        .discovery-input-group {
+            margin-bottom: 20px;
+        }
+        
+        .discovery-input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 600;
+        }
+        
+        .discovery-input-group input {
+            width: 100%;
+            padding: 15px;
+            background: rgba(10, 14, 39, 0.7);
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+        }
+        
+        .discovery-input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .discovery-options {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .flows-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .flow-card {
+            background: rgba(10, 14, 39, 0.7);
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 14px;
+            padding: 20px;
+            animation: fadeInUp 0.5s ease;
+        }
+        
+        .flow-card.priority-critical {
+            border-color: rgba(244, 67, 54, 0.6);
+            background: rgba(244, 67, 54, 0.05);
+        }
+        
+        .flow-card.priority-high {
+            border-color: rgba(255, 152, 0, 0.6);
+            background: rgba(255, 152, 0, 0.05);
+        }
+        
+        .flow-card.priority-medium {
+            border-color: rgba(33, 150, 243, 0.6);
+            background: rgba(33, 150, 243, 0.05);
+        }
+        
+        .flow-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .flow-name {
+            font-weight: 700;
+            font-size: 16px;
+            color: white;
+        }
+        
+        .flow-badge {
+            padding: 5px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        
+        .flow-badge.critical {
+            background: rgba(244, 67, 54, 0.3);
+            color: #ff5252;
+        }
+        
+        .flow-badge.high {
+            background: rgba(255, 152, 0, 0.3);
+            color: #ff9800;
+        }
+        
+        .flow-badge.medium {
+            background: rgba(33, 150, 243, 0.3);
+            color: #2196f3;
+        }
+        
+        .flow-score {
+            font-size: 24px;
+            font-weight: 800;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .flow-steps {
+            margin-top: 15px;
+        }
+        
+        .flow-step {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 8px;
+            padding-left: 15px;
+            border-left: 2px solid rgba(102, 126, 234, 0.3);
+        }
+        
+        .select-flow-btn {
+            width: 100%;
+            margin-top: 15px;
+            padding: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .select-flow-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .discovery-screenshot {
+            max-width: 100%;
+            border-radius: 10px;
+            margin: 10px 0;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="glass-card">
+            <header>
+                <h1>🎬 Playwright HAR Recorder</h1>
+                <div class="header-decoration"></div>
+                <p class="subtitle">Modern browser automation with live monitoring & HAR correlation analysis</p>
+            </header>
+
+            <div class="content-section active">
+                <h3 class="section-title">📝 Flow Input</h3>
+                
+                <!-- Tabs -->
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('manual')">✍️ Manual Flow</div>
+                    <div class="tab" onclick="switchTab('csv')">📊 CSV Flow (Smart)</div>
+                    <div class="tab" onclick="switchTab('discover')">🔍 Discover Flows</div>
+                    <div class="tab" onclick="window.location.href='/vision-discovery.html'">🔮 Vision Discovery</div>
+                </div>
+                
+                <!-- Manual Flow Panel -->
+                <div id="manualPanel" class="tab-panel active">
+                    <textarea id="flowInput" placeholder="Enter your automation flow here...">https://secure.ileadtaxvault.com/accounts/login/?next=/
+username: rkavinarvind@gmail.com
+password: Kavin#il01
+Click all the links in sidebar
+signout</textarea>
+                    
+                    <div style="margin: 15px 0; padding: 15px; background: rgba(102, 126, 234, 0.1); border-radius: 10px; border: 1px solid rgba(102, 126, 234, 0.3);">
+                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: #e0e0e0;">
+                            <input type="checkbox" id="headlessMode" style="width: 18px; height: 18px; cursor: pointer;" checked>
+                            <span style="font-weight: 500;">🚀 Headless Mode (Run browser in background)</span>
+                        </label>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="primary-btn" id="startBtn" onclick="startRecording()">
+                            <span>▶️ Start Recording</span>
+                        </button>
+                        <button class="secondary-btn" id="stopRecordingBtn" onclick="stopRecording()" style="display: none; background: rgba(220, 38, 38, 0.2); border-color: rgba(220, 38, 38, 0.5); color: #ff6b6b;">
+                            <span>🛑 Stop Recording</span>
+                        </button>
+                        <button class="secondary-btn" onclick="showDemoResults()">
+                            <span>🎬 View Demo Results</span>
+                        </button>
+                        <button class="secondary-btn" onclick="clearFlow()">
+                            <span>🗑️ Clear Flow</span>
+                        </button>
+                    </div>
+                    
+                    <div class="example-box">
+                        <h4>💡 Flow Syntax Examples:</h4>
+                        <pre>https://example.com          → Navigate to URL
+user@email.com              → Fill email input
+MyPassword123               → Fill password input
+click all footer links      → Click all links in footer
+signout                     → Find & click logout button</pre>
+                    </div>
+                </div>
+                
+                <!-- CSV Flow Panel -->
+                <div id="csvPanel" class="tab-panel">
+                    <div class="discovery-input-group">
+                        <label>🌐 Starting URL</label>
+                        <input type="text" id="csvStartUrl" placeholder="https://example.com">
+                    </div>
+                    
+                    <div class="discovery-input-group">
+                        <label>📊 Upload Flow CSV</label>
+                        <input type="file" id="csvFileInput" accept=".csv" style="width: 100%; padding: 15px; background: rgba(10, 14, 39, 0.7); border: 2px solid rgba(102, 126, 234, 0.3); border-radius: 10px; color: white; cursor: pointer;">
+                        <div style="margin-top: 10px; font-size: 13px; color: rgba(255,255,255,0.6);">
+                            CSV Format: Step, UserAction, Transaction, TestData
+                        </div>
+                    </div>
+                    
+                    <div id="csvPreview" style="display: none; margin: 20px 0; padding: 15px; background: rgba(10, 14, 39, 0.7); border: 2px solid rgba(102, 126, 234, 0.3); border-radius: 10px;">
+                        <h4 style="color: white; margin-bottom: 10px;">📋 CSV Preview</h4>
+                        <div id="csvPreviewContent" style="max-height: 200px; overflow-y: auto; font-family: monospace; font-size: 12px;"></div>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="primary-btn" id="csvStartBtn" onclick="startCsvFlow()" disabled>
+                            <span>🚀 Execute Smart Flow</span>
+                        </button>
+                        <button class="secondary-btn" id="stopCsvBtn" onclick="stopCsvExecution()" style="display: none; background: rgba(220, 38, 38, 0.2); border-color: rgba(220, 38, 38, 0.5); color: #ff6b6b;">
+                            <span>🛑 Stop Execution</span>
+                        </button>
+                        <button class="secondary-btn" onclick="downloadCsvTemplate()">
+                            <span>📥 Download CSV Template</span>
+                        </button>
+                    </div>
+                    
+                    <div class="example-box">
+                        <h4>🧠 Smart CSV Flow Execution</h4>
+                        <pre>• Upload CSV with flow description
+• System auto-discovers fields on each page
+• Intelligent matching of test data to fields
+• Auto-finds submit buttons
+• Records complete HAR + correlations
+• Generates reusable Playwright script
+
+Example CSV:
+Step,UserAction,Transaction,TestData
+1,Navigate to home,Start,
+2,Fill personal info,PersonalInfo,"age=35,zip=10001"
+3,Submit form,GetQuote,</pre>
+                    </div>
+                </div>
+                
+                <!-- Flow Discovery Panel -->
+                <div id="discoverPanel" class="tab-panel">
+                    <div class="discovery-input-group">
+                        <label>🌐 Website URL to Discover</label>
+                        <input type="text" id="discoverUrl" placeholder="https://demo.opencart.com/" value="https://demo.opencart.com/">
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+                        <div class="discovery-input-group">
+                            <label>� Username (optional for login)</label>
+                            <input type="text" id="discoverUsername" placeholder="user@example.com" style="width: 100%; padding: 15px; background: rgba(10, 14, 39, 0.7); border: 2px solid rgba(102, 126, 234, 0.3); border-radius: 10px; color: white;">
+                        </div>
+                        <div class="discovery-input-group">
+                            <label>🔐 Password (optional for login)</label>
+                            <input type="password" id="discoverPassword" placeholder="••••••••" style="width: 100%; padding: 15px; background: rgba(10, 14, 39, 0.7); border: 2px solid rgba(102, 126, 234, 0.3); border-radius: 10px; color: white;">
+                        </div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+                        <div class="discovery-input-group">
+                            <label>�📄 Max Pages</label>
+                            <input type="number" id="maxPages" value="10" min="1" max="50" style="width: 100%; padding: 15px; background: rgba(10, 14, 39, 0.7); border: 2px solid rgba(102, 126, 234, 0.3); border-radius: 10px; color: white;">
+                        </div>
+                        <div class="discovery-input-group">
+                            <label>🔢 Max Depth</label>
+                            <input type="number" id="maxDepth" value="2" min="1" max="5" style="width: 100%; padding: 15px; background: rgba(10, 14, 39, 0.7); border: 2px solid rgba(102, 126, 234, 0.3); border-radius: 10px; color: white;">
+                        </div>
+                    </div>
+                    
+                    <!-- Vision Mode Toggle -->
+                    <div style="background: rgba(102, 126, 234, 0.1); border: 2px solid rgba(102, 126, 234, 0.3); border-radius: 10px; padding: 20px; margin-bottom: 20px;">
+                        <label style="display: flex; align-items: center; cursor: pointer;">
+                            <input type="checkbox" id="useVision" style="width: 20px; height: 20px; margin-right: 12px; cursor: pointer;">
+                            <div>
+                                <div style="font-size: 16px; font-weight: 600; color: #fff; margin-bottom: 5px;">
+                                    🔮 Enable Vision-Enhanced Discovery (Claude AI)
+                                </div>
+                                <div style="font-size: 13px; color: rgba(255,255,255,0.7);">
+                                    Uses Claude Vision to intelligently identify and click high-priority elements instead of blindly crawling all links. Much smarter navigation!
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="primary-btn" id="discoverBtn" onclick="startFlowDiscovery()">
+                            <span>🔍 Discover Flows</span>
+                        </button>
+                        <button class="secondary-btn" id="stopDiscoveryBtn" onclick="stopFlowDiscovery()" style="display: none; background: rgba(220, 38, 38, 0.2); border-color: rgba(220, 38, 38, 0.5); color: #ff6b6b;">
+                            <span>🛑 Stop Discovery</span>
+                        </button>
+                        <button class="secondary-btn" onclick="clearDiscoveredFlows()">
+                            <span>🗑️ Clear Results</span>
+                        </button>
+                    </div>
+                    
+                    <div id="discoveredFlows" style="margin-top: 20px; display: none;">
+                        <h4 style="color: white; margin-bottom: 15px;">✨ Discovered Flows</h4>
+                        <div id="discoveredFlowsContent"></div>
+                    </div>
+                    
+                    <div class="example-box">
+                        <h4>🔍 Automatic Flow Discovery + Field Detection</h4>
+                        <pre>• Playwright crawls your website automatically
+• Login support - provide credentials to discover authenticated pages
+• Auto-detects form fields on each page
+• Generates CSV with smart test data defaults
+• Groups pages into logical flows by URL patterns
+• Screenshot gallery with navigation arrows
+• No Crawlee or AI needed - fast & free
+
+Perfect for: E-commerce, SaaS, portals, authenticated apps
+Fast: 10-30 seconds for 10 pages
+Free: No AI costs, just Playwright</pre>
+                    </div>
+                </div>
+            </div>
+
+            <div id="progressSection" class="content-section">
+                <h3 class="section-title">📊 Live Progress</h3>
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill" style="width: 0%">0%</div>
+                </div>
+                <div id="progressText" style="text-align: center; color: rgba(255,255,255,0.7); margin-top: 10px; font-size: 13px;"></div>
+                
+                <h3 class="section-title">📺 Live Browser View</h3>
+                <div id="browserPreview" class="browser-preview">
+                    <h4>🌐 Real-time Browser Feed <span id="screenshotCounter" style="color: rgba(255,255,255,0.6); font-size: 14px; font-weight: normal;"></span></h4>
+                    <div style="position: relative;">
+                        <img id="browserImage" src="" alt="Loading browser view...">
+                        <button id="prevScreenshot" onclick="navigateScreenshots(-1)" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); background: rgba(102, 126, 234, 0.8); color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-size: 18px; display: none;">◀</button>
+                        <button id="nextScreenshot" onclick="navigateScreenshots(1)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: rgba(102, 126, 234, 0.8); color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-size: 18px; display: none;">▶</button>
+                    </div>
+                </div>
+                
+                <h3 class="section-title">📝 Execution Log</h3>
+                <div id="logContainer" class="log-container"></div>
+            </div>
+
+            <div id="resultsSection" class="content-section">
+                <h3 class="section-title">✅ Analysis Results</h3>
+                
+                <div id="statsGrid" class="stats-grid">
+                    <!-- Populated by JavaScript -->
+                </div>
+                
+                <div class="download-group">
+                    <a id="downloadHar" class="download-btn view-btn" href="#" download>
+                        📥 Download Modified HAR
+                    </a>
+                    <a id="downloadJmx" class="download-btn view-btn" href="#" download>
+                        🔧 Convert to JMeter .jmx
+                    </a>
+                    <a id="downloadRules" class="download-btn view-btn" href="#" download>
+                        📄 Export Correlation Rules
+                    </a>
+                    <a id="downloadTrace" class="download-btn" href="#" download>
+                        📥 Download Trace
+                    </a>
+                </div>
+                
+                <div style="margin-top: 30px;">
+                    <h4 style="color: white; margin-bottom: 15px;">📊 Detected Variables</h4>
+                    <div id="variablesDisplay" style="max-height: 300px; overflow-y: auto;">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <div style="margin-top: 30px;">
+                    <h4 style="color: white; margin-bottom: 15px;">🔄 Modified Requests (Before → After)</h4>
+                    <div id="requestsDisplay" style="max-height: 500px; overflow-y: auto;">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="example-box">
+                    <h4>💡 What are Correlations?</h4>
+                    <pre>• Detects dynamic parameters in requests (session IDs, tokens, etc.)
+• Finds where these values first appeared in responses
+• Creates variable mappings for automated test generation
+• Generates regex patterns for value extraction
+• Perfect for converting HAR recordings to JMeter/K6 scripts</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let currentSessionId = null;
+        let screenshotGallery = [];
+        let currentScreenshotIndex = 0;
+        
+        socket.on('log', (data) => {
+            if (data.sessionId === currentSessionId) {
+                addLog(data.type, data.message);
+            }
+        });
+        
+        socket.on('progress', (data) => {
+            if (data.sessionId === currentSessionId) {
+                const percent = Math.round((data.current / data.total) * 100);
+                updateProgress(percent, `${data.current}/${data.total}: ${data.step}`);
+            }
+        });
+        
+        socket.on('screenshot', (data) => {
+            if (data.sessionId === currentSessionId) {
+                console.log('📸 Screenshot received for:', data.url); // Debug log
+                const img = document.getElementById('browserImage');
+                const preview = document.getElementById('browserPreview');
+                const screenshotData = 'data:image/jpeg;base64,' + data.image;
+                
+                // Add to gallery
+                screenshotGallery.push({
+                    image: screenshotData,
+                    url: data.url || 'Unknown',
+                    index: screenshotGallery.length
+                });
+                currentScreenshotIndex = screenshotGallery.length - 1;
+                
+                // Display current screenshot
+                img.src = screenshotData;
+                preview.classList.add('active');  // Ensure it's visible
+                
+                // Update counter with current URL
+                const urlDisplay = data.url.length > 60 ? data.url.substring(0, 60) + '...' : data.url;
+                document.getElementById('screenshotCounter').textContent = `(${screenshotGallery.length} pages | ${urlDisplay})`;
+                
+                // Show navigation buttons if multiple screenshots
+                if (screenshotGallery.length > 1) {
+                    document.getElementById('prevScreenshot').style.display = 'block';
+                    document.getElementById('nextScreenshot').style.display = 'block';
+                }
+                
+                addLog('success', `📸 Screenshot captured: ${data.url}`);
+            }
+        });
+        
+        socket.on('complete', (data) => {
+            if (data.sessionId === currentSessionId) {
+                // Hide stop buttons for both recording and CSV execution
+                document.getElementById('stopRecordingBtn').style.display = 'none';
+                document.getElementById('stopCsvBtn').style.display = 'none';
+                completeRecording(data.sessionId);
+            }
+        });
+        
+        socket.on('discoveryComplete', (data) => {
+            if (data.sessionId === currentSessionId) {
+                // Switch back to discover panel to show results
+                document.getElementById('progressSection').classList.remove('active');
+                document.querySelector('.content-section').classList.add('active');
+                
+                // Display the flows
+                displayDiscoveredFlows(data.results);
+                addLog('success', '✅ Flow discovery complete!');
+                
+                // Re-enable button, hide stop button
+                document.getElementById('discoverBtn').disabled = false;
+                document.getElementById('discoverBtn').innerHTML = '<span>🔍 Discover Flows</span>';
+                document.getElementById('stopDiscoveryBtn').style.display = 'none';
+                
+                // Scroll to discovered flows
+                setTimeout(() => {
+                    const flowsSection = document.getElementById('discoveredFlows');
+                    if (flowsSection) {
+                        flowsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                }, 100);
+            }
+        });
+        
+        socket.on('error', (data) => {
+            if (data.sessionId === currentSessionId) {
+                addLog('error', 'Operation failed: ' + data.error);
+                enableStartButton();
+                // Hide all stop buttons
+                document.getElementById('stopRecordingBtn').style.display = 'none';
+                document.getElementById('stopCsvBtn').style.display = 'none';
+                document.getElementById('stopDiscoveryBtn').style.display = 'none';
+                // Re-enable all start buttons
+                document.getElementById('csvStartBtn').disabled = false;
+                document.getElementById('csvStartBtn').innerHTML = '<span>🚀 Execute Smart Flow</span>';
+                document.getElementById('discoverBtn').disabled = false;
+                document.getElementById('discoverBtn').innerHTML = '<span>🔍 Discover Flows</span>';
+            }
+        });
+        
+        // Tab Switching
+        function switchTab(tabName) {
+            // Update tab buttons
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach((tab, idx) => {
+                tab.classList.remove('active');
+                if ((tabName === 'manual' && idx === 0) || 
+                    (tabName === 'csv' && idx === 1) || 
+                    (tabName === 'discover' && idx === 2)) {
+                    tab.classList.add('active');
+                }
+            });
+            
+            // Update tab panels
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+            if (tabName === 'manual') {
+                document.getElementById('manualPanel').classList.add('active');
+            } else if (tabName === 'csv') {
+                document.getElementById('csvPanel').classList.add('active');
+            } else if (tabName === 'discover') {
+                document.getElementById('discoverPanel').classList.add('active');
+            }
+        }
+        
+        // CSV Flow Handling
+        let csvFlowData = null;
+        
+        document.getElementById('csvFileInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const text = await file.text();
+            csvFlowData = parseCSV(text);
+            
+            // Show preview
+            document.getElementById('csvPreview').style.display = 'block';
+            const preview = document.getElementById('csvPreviewContent');
+            preview.innerHTML = `
+                <table style="width: 100%; border-collapse: collapse; color: white;">
+                    <tr style="background: rgba(102, 126, 234, 0.3);">
+                        <th style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Step</th>
+                        <th style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Action</th>
+                        <th style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Transaction</th>
+                        <th style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Test Data</th>
+                    </tr>
+                    ${csvFlowData.map(row => `
+                        <tr>
+                            <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">${row.step}</td>
+                            <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">${row.userAction}</td>
+                            <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">${row.transaction}</td>
+                            <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2); font-size: 11px;">${row.testData || '-'}</td>
+                        </tr>
+                    `).join('')}
+                </table>
+            `;
+            
+            document.getElementById('csvStartBtn').disabled = false;
+        });
+        
+        function parseCSV(text) {
+            const lines = text.trim().split('\n');
+            const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+            
+            return lines.slice(1).map(line => {
+                const values = line.split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+                const row = {};
+                headers.forEach((header, idx) => {
+                    if (header === 'step') row.step = values[idx];
+                    else if (header === 'useraction') row.userAction = values[idx];
+                    else if (header === 'transaction') row.transaction = values[idx];
+                    else if (header === 'testdata') row.testData = values[idx];
+                });
+                return row;
+            });
+        }
+        
+        async function startCsvFlow() {
+            const startUrl = document.getElementById('csvStartUrl').value.trim();
+            if (!startUrl) {
+                alert('Please enter a starting URL');
+                return;
+            }
+            
+            if (!csvFlowData) {
+                alert('Please upload a CSV file');
+                return;
+            }
+            
+            const headless = document.getElementById('headlessMode').checked;
+            const sessionId = Date.now().toString();
+            currentSessionId = sessionId;
+            
+            // Show stop button, disable start button
+            const startBtn = document.getElementById('csvStartBtn');
+            const stopBtn = document.getElementById('stopCsvBtn');
+            startBtn.disabled = true;
+            startBtn.innerHTML = '<span>⏳ Executing...</span>';
+            stopBtn.style.display = 'inline-block';
+            
+            // Show progress
+            document.getElementById('progressSection').classList.add('active');
+            document.querySelector('.content-section.active').classList.remove('active');
+            document.getElementById('logContainer').innerHTML = '';
+            updateProgress(0, 'Starting smart CSV flow execution...');
+            
+            addLog('info', `Starting URL: ${startUrl}`);
+            addLog('info', `Flow steps: ${csvFlowData.length}`);
+            
+            try {
+                const response = await fetch('/api/execute-csv-flow', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        sessionId,
+                        startUrl,
+                        flowData: csvFlowData,
+                        headless
+                    })
+                });
+                
+                const result = await response.json();
+                if (!result.success) {
+                    throw new Error(result.error || 'CSV flow execution failed');
+                }
+                
+                addLog('success', 'CSV flow execution started!');
+                
+            } catch (error) {
+                addLog('error', error.message);
+                document.getElementById('csvStartBtn').disabled = false;
+                document.getElementById('csvStartBtn').innerHTML = '<span>🚀 Execute Smart Flow</span>';
+                document.getElementById('stopCsvBtn').style.display = 'none';
+                document.getElementById('progressSection').classList.remove('active');
+                document.querySelector('.content-section').classList.add('active');
+            }
+        }
+        
+        function downloadCsvTemplate() {
+            const template = `Step,UserAction,Transaction,TestData
+1,Navigate to home,Start,
+2,Fill personal info,PersonalInfo,"age=35,zip=10001"
+3,Fill vehicle details,VehicleInfo,"make=Honda,model=Civic"
+4,Submit form,Submit,
+5,View results,Results,`;
+            
+            const blob = new Blob([template], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'flow-template.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        // Screenshot Navigation
+        function navigateScreenshots(direction) {
+            if (screenshotGallery.length === 0) return;
+            
+            currentScreenshotIndex = currentScreenshotIndex + direction;
+            
+            // Wrap around
+            if (currentScreenshotIndex < 0) currentScreenshotIndex = screenshotGallery.length - 1;
+            if (currentScreenshotIndex >= screenshotGallery.length) currentScreenshotIndex = 0;
+            
+            const screenshot = screenshotGallery[currentScreenshotIndex];
+            document.getElementById('browserImage').src = screenshot.image;
+            document.getElementById('screenshotCounter').textContent = `(${currentScreenshotIndex + 1}/${screenshotGallery.length} pages | ${screenshot.url.substring(0, 50)}...)`;
+        }
+        
+        // Flow Discovery Functions
+        async function startFlowDiscovery() {
+            const url = document.getElementById('discoverUrl').value.trim();
+            const maxPages = parseInt(document.getElementById('maxPages').value) || 10;
+            const maxDepth = parseInt(document.getElementById('maxDepth').value) || 2;
+            const username = document.getElementById('discoverUsername').value.trim();
+            const password = document.getElementById('discoverPassword').value.trim();
+            
+            if (!url) {
+                alert('Please enter a URL to discover');
+                return;
+            }
+            
+            const sessionId = Date.now().toString();
+            currentSessionId = sessionId;
+            
+            // Clear and show progress section
+            document.querySelector('.content-section.active').classList.remove('active');
+            document.getElementById('progressSection').classList.add('active');
+            document.getElementById('logContainer').innerHTML = '';
+            
+            // Reset screenshot gallery
+            screenshotGallery = [];
+            currentScreenshotIndex = 0;
+            document.getElementById('prevScreenshot').style.display = 'none';
+            document.getElementById('nextScreenshot').style.display = 'none';
+            document.getElementById('screenshotCounter').textContent = '';
+            
+            // Initialize and show browser preview immediately
+            const browserPreview = document.getElementById('browserPreview');
+            const browserImage = document.getElementById('browserImage');
+            browserPreview.classList.add('active');  // Show it right away
+            browserImage.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjYwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMWExZTM5Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIyNCIgZmlsbD0iI2ZmZiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPuKPsyBXYWl0aW5nIGZvciBicm93c2VyIHRvIGxvYWQuLi48L3RleHQ+PC9zdmc+';  // Placeholder SVG
+            
+            // Reset progress
+            updateProgress(0, 'Starting flow discovery...');
+            
+            // Disable button, show stop button
+            const discoverBtn = document.getElementById('discoverBtn');
+            const stopBtn = document.getElementById('stopDiscoveryBtn');
+            discoverBtn.disabled = true;
+            discoverBtn.innerHTML = '<span>🔍 Discovering...</span>';
+            stopBtn.style.display = 'inline-block';
+            
+            addLog('info', `Discovering flows from: ${url}`);
+            addLog('info', `Max pages: ${maxPages}, Max depth: ${maxDepth}`);
+            
+            // Check if vision mode is enabled
+            const useVision = document.getElementById('useVision')?.checked || false;
+            if (useVision) {
+                addLog('info', '🔮 Vision-Enhanced Mode: ENABLED (Claude AI will analyze screenshots)');
+            }
+            
+            try {
+                const response = await fetch('/api/discover-flows', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        sessionId,
+                        startUrl: url,
+                        maxPages,
+                        maxDepth,
+                        username: username || null,
+                        password: password || null,
+                        useVision: useVision
+                    })
+                });
+                
+                const result = await response.json();
+                if (!result.success) {
+                    throw new Error(result.error || 'Flow discovery failed');
+                }
+                
+                addLog('success', 'Flow discovery started!');
+                
+            } catch (error) {
+                addLog('error', error.message);
+                document.getElementById('discoverBtn').disabled = false;
+                document.getElementById('discoverBtn').innerHTML = '<span>🔍 Discover Flows</span>';
+                document.getElementById('stopDiscoveryBtn').style.display = 'none';
+                document.getElementById('progressSection').classList.remove('active');
+                document.querySelector('.content-section').classList.add('active');
+            }
+        }
+        
+        function displayDiscoveredFlows(results) {
+            const container = document.getElementById('discoveredFlowsContent');
+            const wrapper = document.getElementById('discoveredFlows');
+            
+            if (!results.flows || results.flows.length === 0) {
+                container.innerHTML = '<p style="color: rgba(255,255,255,0.6);">No flows discovered. Try increasing max pages or depth.</p>';
+                wrapper.style.display = 'block';
+                return;
+            }
+            
+            let html = '<div style="display: grid; gap: 15px;">';
+            
+            results.flows.forEach((flow, index) => {
+                const priorityColors = {
+                    'critical': '#f44336',
+                    'high': '#ff9800',
+                    'medium': '#2196f3'
+                };
+                const priorityColor = priorityColors[flow.priority] || '#666';
+                
+                html += `
+                    <div style="background: rgba(10, 14, 39, 0.7); border: 2px solid rgba(102, 126, 234, 0.3); border-radius: 10px; padding: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                            <div>
+                                <h4 style="color: white; margin: 0;">${flow.name}</h4>
+                                <div style="margin-top: 5px;">
+                                    <span style="background: ${priorityColor}; color: white; padding: 3px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase;">${flow.priority}</span>
+                                    <span style="color: rgba(255,255,255,0.6); margin-left: 10px; font-size: 13px;">${flow.pages} pages • Score: ${flow.avgScore}/10</span>
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 10px;">
+                                <button onclick="downloadFlowCsv(${index})" style="background: rgba(102, 126, 234, 0.8); color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+                                    📥 Download CSV
+                                </button>
+                                <button onclick="executeDiscoveredFlow(${index})" style="background: rgba(76, 175, 80, 0.8); color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+                                    🚀 Execute
+                                </button>
+                            </div>
+                        </div>
+                        <details style="margin-top: 10px;" open>
+                            <summary style="cursor: pointer; color: rgba(255,255,255,0.8); font-size: 13px; font-weight: bold;">📋 View CSV Table (${flow.steps.length} steps)</summary>
+                            <div style="margin-top: 15px; overflow-x: auto;">
+                                <table style="width: 100%; border-collapse: collapse; font-size: 12px; background: rgba(0,0,0,0.3);">
+                                    <thead>
+                                        <tr style="background: rgba(102, 126, 234, 0.3); color: white;">
+                                            <th style="padding: 8px; border: 1px solid rgba(255,255,255,0.2); text-align: left;">Step</th>
+                                            <th style="padding: 8px; border: 1px solid rgba(255,255,255,0.2); text-align: left;">UserAction</th>
+                                            <th style="padding: 8px; border: 1px solid rgba(255,255,255,0.2); text-align: left;">Transaction</th>
+                                            <th style="padding: 8px; border: 1px solid rgba(255,255,255,0.2); text-align: left;">TestData</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${flow.csv.split('\n').slice(1).filter(line => line.trim()).map((line, idx) => {
+                                            const cols = line.split(',');
+                                            return `
+                                                <tr style="${idx % 2 === 0 ? 'background: rgba(255,255,255,0.05);' : ''}">
+                                                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.9);">${cols[0] || ''}</td>
+                                                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.8);">${cols[1] || ''}</td>
+                                                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.1); color: rgba(102, 187, 106);">${cols[2] || ''}</td>
+                                                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.1); color: rgba(255, 183, 77);">${cols[3] || ''}</td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+            wrapper.style.display = 'block';
+            
+            // Store flows globally for download/execution
+            window.discoveredFlowsData = results.flows;
+        }
+        
+        function downloadFlowCsv(flowIndex) {
+            const flow = window.discoveredFlowsData[flowIndex];
+            if (!flow) return;
+            
+            const blob = new Blob([flow.csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `discovered-${flow.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            addLog('success', `Downloaded: ${flow.name} CSV`);
+        }
+        
+        function executeDiscoveredFlow(flowIndex) {
+            const flow = window.discoveredFlowsData[flowIndex];
+            if (!flow || !flow.csv) return;
+            
+            // Parse CSV to flow data
+            const lines = flow.csv.split('\n');
+            const headers = lines[0].split(',');
+            const flowData = [];
+            
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                const values = lines[i].split(',');
+                flowData.push({
+                    step: values[0],
+                    userAction: values[1],
+                    transaction: values[2],
+                    testData: values[3] || ''
+                });
+            }
+            
+            // Set CSV data and execute
+            csvFlowData = flowData;
+            
+            // Set starting URL from first step's URL
+            const startUrl = flow.steps[0]?.url || document.getElementById('discoverUrl').value;
+            document.getElementById('csvStartUrl').value = startUrl;
+            
+            addLog('info', `Executing discovered flow: ${flow.name}`);
+            
+            // Trigger execution
+            const sessionId = Date.now().toString();
+            currentSessionId = sessionId;
+            
+            document.querySelector('.content-section.active').classList.remove('active');
+            document.getElementById('progressSection').classList.add('active');
+            updateProgress(0, `Executing ${flow.name}...`);
+            
+            fetch('/api/execute-csv-flow', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    sessionId,
+                    startUrl,
+                    flowData: flowData,
+                    headless: true
+                })
+            }).then(res => res.json()).then(result => {
+                if (!result.success) {
+                    throw new Error(result.error || 'Execution failed');
+                }
+                addLog('success', 'Flow execution started!');
+            }).catch(error => {
+                addLog('error', error.message);
+            });
+        }
+        
+        function clearDiscoveredFlows() {
+            document.getElementById('discoveredFlows').style.display = 'none';
+            document.getElementById('discoveredFlowsContent').innerHTML = '';
+            window.discoveredFlowsData = null;
+            addLog('info', 'Cleared discovered flows');
+        }
+        
+        async function startRecording() {
+            const flowInput = document.getElementById('flowInput').value.trim();
+            if (!flowInput) {
+                alert('Please enter a flow');
+                return;
+            }
+            
+            const headless = document.getElementById('headlessMode').checked;
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopRecordingBtn');
+            
+            startBtn.disabled = true;
+            startBtn.classList.add('loading');
+            startBtn.innerHTML = '<span>⏳ Recording in Progress...</span>';
+            stopBtn.style.display = 'inline-block'; // Show stop button
+            
+            document.getElementById('progressSection').classList.add('active');
+            document.querySelector('.content-section.active').classList.remove('active');
+            
+            document.getElementById('logContainer').innerHTML = '';
+            updateProgress(0, 'Starting...');
+            
+            currentSessionId = Date.now().toString();
+            
+            try {
+                const response = await fetch('/api/record', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId: currentSessionId, flow: flowInput, headless })
+                });
+                
+                const result = await response.json();
+                if (!result.success) {
+                    throw new Error(result.error || 'Recording failed');
+                }
+            } catch (error) {
+                addLog('error', error.message);
+                enableStartButton();
+                document.getElementById('stopRecordingBtn').style.display = 'none';
+                document.getElementById('progressSection').classList.remove('active');
+                document.querySelector('.content-section').classList.add('active');
+            }
+        }
+        
+        async function completeRecording(sessionId) {
+            updateProgress(100, 'Complete! Analyzing HAR file...');
+            document.getElementById('browserPreview').classList.remove('active');
+            
+            try {
+                const response = await fetch(`/api/analyze-har/${sessionId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayAnalysis(data.analysis, sessionId);
+                    document.getElementById('resultsSection').classList.add('active');
+                    document.getElementById('progressSection').classList.remove('active');
+                    enableStartButton();
+                } else {
+                    addLog('error', 'HAR analysis failed: ' + (data.error || 'Unknown error'));
+                }
+            } catch (error) {
+                addLog('error', 'Analysis error: ' + error.message);
+            }
+        }
+        
+        function displayAnalysis(analysis, sessionId) {
+            // Setup download links
+            document.getElementById('downloadHar').href = `/api/download/har/${sessionId}`;
+            document.getElementById('downloadJmx').href = `/api/download/jmx/${sessionId}`;
+            document.getElementById('downloadRules').href = `/api/download/rules/${sessionId}`;
+            document.getElementById('downloadTrace').href = `/api/download/trace/${sessionId}`;
+            
+            // Display stats
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-label">Total Requests</div>
+                    <div class="stat-value">${analysis.rewrittenRequests.length}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Variables Detected</div>
+                    <div class="stat-value">${Object.keys(analysis.variablesJson).length}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Correlations Found</div>
+                    <div class="stat-value">${analysis.correlations.length}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Modified Requests</div>
+                    <div class="stat-value">${analysis.rewrittenRequests.filter(r => Object.keys(r.destinationVariables || {}).length > 0).length}</div>
+                </div>
+            `;
+            
+            // Display variables
+            const variablesDisplay = document.getElementById('variablesDisplay');
+            if (Object.keys(analysis.variablesJson).length === 0) {
+                variablesDisplay.innerHTML = '<p style="color: rgba(255,255,255,0.5); padding: 20px; text-align: center;">No variables detected</p>';
+            } else {
+                variablesDisplay.innerHTML = Object.entries(analysis.variablesJson).map(([key, value]) => `
+                    <div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 3px solid #667eea;">
+                        <div style="color: #667eea; font-weight: 600; margin-bottom: 4px; font-family: Consolas, monospace;">\${${key}}</div>
+                        <div style="color: rgba(255,255,255,0.7); font-size: 0.9em; word-break: break-all; font-family: Consolas, monospace;">${escapeHtml(value)}</div>
+                    </div>
+                `).join('');
+            }
+            
+            // Display modified requests
+            const requestsDisplay = document.getElementById('requestsDisplay');
+            const modifiedRequests = analysis.rewrittenRequests.filter(r => 
+                Object.keys(r.destinationVariables || {}).length > 0
+            );
+            
+            if (modifiedRequests.length === 0) {
+                requestsDisplay.innerHTML = '<p style="color: rgba(255,255,255,0.5); padding: 20px; text-align: center;">No requests were modified</p>';
+            } else {
+                requestsDisplay.innerHTML = modifiedRequests.map(req => `
+                    <div class="request-viewer">
+                        <div style="color: white; font-weight: 600; margin-bottom: 10px;">
+                            ${req.method} ${escapeHtml(req.name)}
+                        </div>
+                        <div class="url-comparison">
+                            <div class="url-box">
+                                <div class="url-label">Original URL</div>
+                                <div class="url-value">${escapeHtml(req.originalUrl)}</div>
+                            </div>
+                            <div class="url-box">
+                                <div class="url-label">Modified URL</div>
+                                <div class="url-value">${highlightVariables(req.rewrittenUrl)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        function updateProgress(percent, step) {
+            const fill = document.getElementById('progressFill');
+            const text = document.getElementById('progressText');
+            fill.style.width = percent + '%';
+            fill.textContent = percent + '%';
+            text.textContent = step;
+        }
+        
+        function addLog(type, message) {
+            const container = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function enableStartButton() {
+            const startBtn = document.getElementById('startBtn');
+            startBtn.disabled = false;
+            startBtn.classList.remove('loading');
+            startBtn.innerHTML = '<span>▶️ Start Recording</span>';
+            document.getElementById('stopRecordingBtn').style.display = 'none';
+        }
+        
+        // Stop Functions for all tabs
+        async function stopRecording() {
+            if (!currentSessionId) {
+                alert('No active recording to stop');
+                return;
+            }
+            
+            const confirmStop = confirm('Are you sure you want to stop the recording?');
+            if (!confirmStop) return;
+            
+            try {
+                const response = await fetch(`/api/stop-recording/${currentSessionId}`, {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    addLog('warning', '🛑 Recording stopped by user');
+                    document.getElementById('stopRecordingBtn').style.display = 'none';
+                    enableStartButton();
+                } else {
+                    addLog('error', 'Failed to stop recording: ' + result.error);
+                }
+            } catch (error) {
+                addLog('error', 'Error stopping recording: ' + error.message);
+            }
+        }
+        
+        async function stopCsvExecution() {
+            if (!currentSessionId) {
+                alert('No active execution to stop');
+                return;
+            }
+            
+            const confirmStop = confirm('Are you sure you want to stop CSV execution?');
+            if (!confirmStop) return;
+            
+            try {
+                const response = await fetch(`/api/stop-csv-execution/${currentSessionId}`, {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    addLog('warning', '🛑 CSV execution stopped by user');
+                    document.getElementById('stopCsvBtn').style.display = 'none';
+                    document.getElementById('csvStartBtn').disabled = false;
+                    document.getElementById('csvStartBtn').innerHTML = '<span>🚀 Execute Smart Flow</span>';
+                } else {
+                    addLog('error', 'Failed to stop execution: ' + result.error);
+                }
+            } catch (error) {
+                addLog('error', 'Error stopping execution: ' + error.message);
+            }
+        }
+        
+        async function stopFlowDiscovery() {
+            if (!currentSessionId) {
+                alert('No active discovery to stop');
+                return;
+            }
+            
+            const confirmStop = confirm('Are you sure you want to stop flow discovery?');
+            if (!confirmStop) return;
+            
+            try {
+                const response = await fetch(`/api/stop-discovery/${currentSessionId}`, {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    addLog('warning', '🛑 Flow discovery stopped by user');
+                    document.getElementById('stopDiscoveryBtn').style.display = 'none';
+                    document.getElementById('discoverBtn').disabled = false;
+                    document.getElementById('discoverBtn').innerHTML = '<span>🔍 Discover Flows</span>';
+                } else {
+                    addLog('error', 'Failed to stop discovery: ' + result.error);
+                }
+            } catch (error) {
+                addLog('error', 'Error stopping discovery: ' + error.message);
+            }
+        }
+        
+        function clearFlow() {
+            if (confirm('Clear the current flow input?')) {
+                document.getElementById('flowInput').value = '';
+            }
+        }
+        
+        function showDemoResults() {
+            // Sample demo data showing all HAR correlation features
+            const demoAnalysis = {
+                rewrittenRequests: [
+                    {
+                        method: 'POST',
+                        name: '/api/login',
+                        originalUrl: 'https://example.com/api/login?session=abc123xyz789',
+                        rewrittenUrl: 'https://example.com/api/login?session=${sessionId}',
+                        destinationVariables: { sessionId: 'abc123xyz789' }
+                    },
+                    {
+                        method: 'GET',
+                        name: '/api/user/profile',
+                        originalUrl: 'https://example.com/api/user/profile?token=Bearer%20eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
+                        rewrittenUrl: 'https://example.com/api/user/profile?token=${authToken}',
+                        destinationVariables: { authToken: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' }
+                    },
+                    {
+                        method: 'POST',
+                        name: '/api/checkout',
+                        originalUrl: 'https://example.com/api/checkout?csrf=def456&cart=987654321',
+                        rewrittenUrl: 'https://example.com/api/checkout?csrf=${csrfToken}&cart=${cartId}',
+                        destinationVariables: { csrfToken: 'def456', cartId: '987654321' }
+                    }
+                ],
+                variablesJson: {
+                    sessionId: 'abc123xyz789',
+                    authToken: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
+                    csrfToken: 'def456',
+                    cartId: '987654321',
+                    userId: 'user_42',
+                    requestId: 'req_9876543210',
+                    timestamp: '1712419200000'
+                },
+                correlations: [
+                    { name: 'sessionId', sourceUrl: '/api/auth', extractor: 'session=([^&]+)' },
+                    { name: 'authToken', sourceUrl: '/api/login', extractor: 'token":"([^"]+)' },
+                    { name: 'csrfToken', sourceUrl: '/api/init', extractor: 'csrf=([^&]+)' },
+                    { name: 'cartId', sourceUrl: '/api/cart/create', extractor: 'cartId":"([^"]+)' },
+                    { name: 'userId', sourceUrl: '/api/login', extractor: 'userId":"([^"]+)' },
+                    { name: 'requestId', sourceUrl: '/api/session', extractor: 'requestId":"([^"]+)' },
+                    { name: 'timestamp', sourceUrl: '/api/time', extractor: 'timestamp":([0-9]+)' }
+                ]
+            };
+            
+            // Switch to results view
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.getElementById('resultsSection').classList.add('active');
+            
+            // Display the demo analysis
+            displayAnalysis(demoAnalysis, 'demo-session');
+            
+            // Show notification
+            alert('🎬 Demo Results Loaded!\n\nThis shows all HAR correlation features:\n• 7 Variables Detected\n• Modified URLs with ${variables}\n• Download buttons for HAR/JMeter/Rules\n• Before/After request comparison\n\nRun a real recording to see your own results!');
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function highlightVariables(text) {
+            return escapeHtml(text).replace(/\$\{([^}]+)\}/g, '<span class="var-highlight">${$1}</span>');
+        }
+    </script>
+</body>
+</html>

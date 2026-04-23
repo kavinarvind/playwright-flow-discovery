@@ -1,0 +1,4 @@
+# Auto-generated flow
+
+CLICK | text=Fish , cats, dogs
+WAIT | 1000

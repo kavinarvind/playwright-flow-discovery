@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔮 Vision Screenshot Tester</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+    
+    .header h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+    }
+    
+    .header p {
+      opacity: 0.9;
+      font-size: 1.1em;
+    }
+    
+    .content {
+      padding: 40px;
+    }
+    
+    .upload-section {
+      border: 3px dashed #667eea;
+      border-radius: 15px;
+      padding: 40px;
+      text-align: center;
+      margin-bottom: 30px;
+      background: #f8f9ff;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .upload-section:hover {
+      border-color: #764ba2;
+      background: #f0f2ff;
+    }
+    
+    .upload-section.dragover {
+      border-color: #4CAF50;
+      background: #e8f5e9;
+    }
+    
+    .upload-icon {
+      font-size: 4em;
+      margin-bottom: 15px;
+    }
+    
+    input[type="file"] {
+      display: none;
+    }
+    
+    .btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 10px;
+      font-size: 1.1em;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    
+    .btn:hover {
+      transform: scale(1.05);
+    }
+    
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .preview-section {
+      display: none;
+      margin-bottom: 30px;
+    }
+    
+    .preview-section.active {
+      display: block;
+    }
+    
+    .preview-image {
+      max-width: 100%;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+    }
+    
+    .loading.active {
+      display: block;
+    }
+    
+    .spinner {
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid #667eea;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 20px;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .results {
+      display: none;
+      margin-top: 30px;
+    }
+    
+    .results.active {
+      display: block;
+    }
+    
+    .result-card {
+      background: #f8f9ff;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .result-card h3 {
+      color: #667eea;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .element-item {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      border-left: 4px solid #667eea;
+    }
+    
+    .element-type {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      padding: 3px 10px;
+      border-radius: 5px;
+      font-size: 0.9em;
+      margin-right: 10px;
+    }
+    
+    .priority {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      font-weight: bold;
+    }
+    
+    .priority.high {
+      background: #ff5252;
+      color: white;
+    }
+    
+    .priority.medium {
+      background: #ffc107;
+      color: #333;
+    }
+    
+    .priority.low {
+      background: #4caf50;
+      color: white;
+    }
+    
+    .instructions-section {
+      background: #f8f9ff;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .instructions-section h3 {
+      color: #667eea;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .instructions-section textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 15px;
+      border: 2px solid #667eea;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 1em;
+      resize: vertical;
+      transition: border-color 0.3s;
+    }
+    
+    .instructions-section textarea:focus {
+      outline: none;
+      border-color: #764ba2;
+    }
+    
+    .instructions-section .hint {
+      margin-top: 10px;
+      font-size: 0.9em;
+      color: #666;
+      font-style: italic;
+    }
+    
+    .analyze-options {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 15px;
+    }
+    
+    .option-badge {
+      background: #e8eaf6;
+      color: #667eea;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.85em;
+      font-weight: 600;
+    }
+    
+    .download-btn {
+      background: #4caf50;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-right: 10px;
+      margin-top: 10px;
+    }
+    
+    .download-btn:hover {
+      background: #45a049;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔮 Vision Screenshot Tester</h1>
+      <p>Upload screenshot + optional instructions OR just provide instructions for flow generation</p>
+    </div>
+    
+    <div class="content">
+      <!-- Instructions Section -->
+      <div class="instructions-section">
+        <h3>📝 Instructions (Optional)</h3>
+        <textarea 
+          id="userInstructions" 
+          placeholder="Describe your test flow, page elements, or what you want to test...&#10;&#10;Examples:&#10;• E-commerce checkout flow: Add product, enter shipping, payment, confirm&#10;• Login form with email and password fields&#10;• Dashboard with filters for date range and status&#10;• Search functionality with autocomplete suggestions"
+        ></textarea>
+        <div class="hint">
+          💡 Tip: Provide context even with screenshots for better results. Works with or without images!
+        </div>
+      </div>
+      
+      <!-- Upload Section -->
+      <div class="upload-section" id="uploadSection">
+        <div class="upload-icon">📸</div>
+        <h2>Drop Screenshot Here (Optional)</h2>
+        <p style="margin: 15px 0;">Combine with instructions above or use alone</p>
+        <input type="file" id="fileInput" accept="image/*">
+        <button class="btn" onclick="document.getElementById('fileInput').click()">
+          Choose Image
+        </button>
+        <div class="analyze-options">
+          <span class="option-badge">✅ Image Only</span>
+          <span class="option-badge">✅ Text Only</span>
+          <span class="option-badge">🚀 Image + Text</span>
+        </div>
+      </div>
+      
+      <div class="preview-section" id="previewSection">
+        <h3>Preview:</h3>
+        <img id="previewImage" class="preview-image" alt="Preview">
+        <div style="text-align: center;">
+          <button class="btn" id="analyzeBtn" onclick="analyzeImage()">
+            🔮 Analyze with Claude Vision
+          </button>
+        </div>
+      </div>
+      
+      <!-- Text-Only Analysis Button -->
+      <div style="text-align: center; margin-bottom: 30px;" id="textOnlyBtn">
+        <button class="btn" onclick="analyzeTextOnly()" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+          📝 Generate Flow from Instructions Only
+        </button>
+      </div>
+      
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <h3>Analyzing with Claude Opus 4...</h3>
+        <p>This may take 5-15 seconds</p>
+      </div>
+      
+      <div class="results" id="results">
+        <div class="result-card">
+          <h3>📊 Summary</h3>
+          <div id="summary"></div>
+        </div>
+        
+        <div class="result-card">
+          <h3>🎯 Interactive Elements Found</h3>
+          <div id="elements"></div>
+        </div>
+        
+        <div class="result-card">
+          <h3>🎬 Test Scenarios</h3>
+          <div id="scenarios"></div>
+        </div>
+        
+        <div class="result-card">
+          <h3>💡 Insights</h3>
+          <div id="insights"></div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 20px;">
+          <button class="download-btn" onclick="downloadJSON()">📥 Download JSON</button>
+          <button class="download-btn" onclick="downloadCSV()">📥 Download CSV</button>
+          <button class="btn" onclick="reset()">🔄 Analyze Another</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    let currentResults = null;
+    let currentImage = null;
+    
+    const uploadSection = document.getElementById('uploadSection');
+    const fileInput = document.getElementById('fileInput');
+    const previewSection = document.getElementById('previewSection');
+    const previewImage = document.getElementById('previewImage');
+    const loading = document.getElementById('loading');
+    const results = document.getElementById('results');
+    
+    // Drag and drop
+    uploadSection.addEventListener('click', () => fileInput.click());
+    
+    uploadSection.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadSection.classList.add('dragover');
+    });
+    
+    uploadSection.addEventListener('dragleave', () => {
+      uploadSection.classList.remove('dragover');
+    });
+    
+    uploadSection.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadSection.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        handleFile(file);
+      }
+    });
+    
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        handleFile(file);
+      }
+    });
+    
+    function handleFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        currentImage = e.target.result.split(',')[1]; // Get base64 without data URL prefix
+        previewImage.src = e.target.result;
+        previewSection.classList.add('active');
+        uploadSection.style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+    
+    async function analyzeTextOnly() {
+      const instructions = document.getElementById('userInstructions').value.trim();
+      if (!instructions) {
+        alert('Please provide instructions for flow generation');
+        return;
+      }
+      performAnalysis(null, instructions);
+    }
+    
+    async function analyzeImage() {
+      const instructions = document.getElementById('userInstructions').value.trim();
+      if (!currentImage && !instructions) {
+        alert('Please provide either an image or instructions');
+        return;
+      }
+      performAnalysis(currentImage, instructions || null);
+    }
+    
+    async function performAnalysis(image, userInstructions) {
+      loading.classList.add('active');
+      previewSection.classList.remove('active');
+      document.getElementById('textOnlyBtn').style.display = 'none';
+      results.classList.remove('active');
+      
+      try {
+        const response = await fetch('/api/analyze-vision', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            image: image,
+            url: 'manual-upload',
+            title: 'Manual Test',
+            userInstructions: userInstructions
+          })
+        });
+        
+        const data = await response.json();
+        currentResults = data;
+        displayResults(data);
+        
+      } catch (error) {
+        alert('Error: ' + error.message);
+        console.error(error);
+      } finally {
+        loading.classList.remove('active');
+        results.classList.add('active');
+      }
+    }
+    
+    function displayResults(data) {
+      // Summary
+      document.getElementById('summary').innerHTML = `
+        <p><strong>Page Type:</strong> ${data.page_type || 'unknown'}</p>
+        <p><strong>Elements Found:</strong> ${data.elements?.length || 0}</p>
+        <p><strong>Scenarios Found:</strong> ${data.scenarios?.length || 0}</p>
+        <p><strong>Analysis Time:</strong> ${data.analysis_time || 'N/A'}</p>
+      `;
+      
+      // Elements
+      if (data.elements && data.elements.length > 0) {
+        document.getElementById('elements').innerHTML = data.elements.map(elem => `
+          <div class="element-item">
+            <div>
+              <span class="element-type">${elem.type}</span>
+              <span class="priority ${elem.priority || 'medium'}">${elem.priority || 'medium'}</span>
+            </div>
+            <p style="margin: 10px 0;"><strong>Text:</strong> "${elem.text}"</p>
+            <p><strong>Action:</strong> ${elem.action}</p>
+            ${elem.selector_hint ? `<p><strong>Selector:</strong> <code>${elem.selector_hint}</code></p>` : ''}
+          </div>
+        `).join('');
+      } else {
+        document.getElementById('elements').innerHTML = '<p>No elements found</p>';
+      }
+      
+      // Scenarios
+      if (data.scenarios && data.scenarios.length > 0) {
+        document.getElementById('scenarios').innerHTML = '<ul>' + 
+          data.scenarios.map(s => `<li>${typeof s === 'string' ? s : s.name}</li>`).join('') +
+          '</ul>';
+      } else {
+        document.getElementById('scenarios').innerHTML = '<p>No scenarios found</p>';
+      }
+      
+      // Insights
+      document.getElementById('insights').innerHTML = `<p>${data.insights || 'No insights available'}</p>`;
+    }
+    
+    function downloadJSON() {
+      const blob = new Blob([JSON.stringify(currentResults, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vision-analysis.json';
+      a.click();
+    }
+    
+    function downloadCSV() {
+      if (currentResults.csv) {
+        const blob = new Blob([currentResults.csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'vision-test-steps.csv';
+        a.click();
+      }
+    }
+    
+    function reset() {
+      uploadSection.style.display = 'block';
+      document.getElementById('textOnlyBtn').style.display = 'block';
+      previewSection.classList.remove('active');
+      results.classList.remove('active');
+      currentImage = null;
+      currentResults = null;
+      fileInput.value = '';
+      document.getElementById('userInstructions').value = '';
+    }
+  </script>
+</body>
+</html>

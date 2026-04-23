@@ -1,0 +1,129 @@
+{
+  "Product Browse & Purchase": {
+    "priority": "critical",
+    "description": "User browses products and completes checkout",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Navigate to home",
+        "transaction": "Start",
+        "url": "https://demo.opencart.com/"
+      },
+      {
+        "step": 2,
+        "action": "Browse category",
+        "transaction": "Browse",
+        "url": "https://demo.opencart.com/index.php?route=product/category&path=20"
+      },
+      {
+        "step": 3,
+        "action": "View product",
+        "transaction": "ViewProduct",
+        "url": "https://demo.opencart.com/index.php?route=product/product&product_id=40"
+      },
+      {
+        "step": 4,
+        "action": "Add to cart",
+        "transaction": "AddToCart",
+        "testData": "quantity=1"
+      },
+      {
+        "step": 5,
+        "action": "View cart",
+        "transaction": "Cart",
+        "url": "https://demo.opencart.com/index.php?route=checkout/cart"
+      },
+      {
+        "step": 6,
+        "action": "Proceed to checkout",
+        "transaction": "Checkout",
+        "url": "https://demo.opencart.com/index.php?route=checkout/checkout"
+      }
+    ]
+  },
+  "User Registration & Login": {
+    "priority": "high",
+    "description": "New user registers and logs in",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Navigate to home",
+        "transaction": "Start",
+        "url": "https://demo.opencart.com/"
+      },
+      {
+        "step": 2,
+        "action": "Go to register",
+        "transaction": "Register",
+        "url": "https://demo.opencart.com/index.php?route=account/register"
+      },
+      {
+        "step": 3,
+        "action": "Fill registration form",
+        "transaction": "FillRegister",
+        "testData": "firstname=John,lastname=Doe,email=john@example.com,password=Test123"
+      },
+      {
+        "step": 4,
+        "action": "Submit registration",
+        "transaction": "SubmitRegister"
+      },
+      {
+        "step": 5,
+        "action": "Logout",
+        "transaction": "Logout",
+        "url": "https://demo.opencart.com/index.php?route=account/logout"
+      },
+      {
+        "step": 6,
+        "action": "Login again",
+        "transaction": "Login",
+        "url": "https://demo.opencart.com/index.php?route=account/login"
+      },
+      {
+        "step": 7,
+        "action": "Fill login form",
+        "transaction": "FillLogin",
+        "testData": "email=john@example.com,password=Test123"
+      },
+      {
+        "step": 8,
+        "action": "Submit login",
+        "transaction": "SubmitLogin"
+      }
+    ]
+  },
+  "Product Search": {
+    "priority": "medium",
+    "description": "User searches for products",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Navigate to home",
+        "transaction": "Start",
+        "url": "https://demo.opencart.com/"
+      },
+      {
+        "step": 2,
+        "action": "Enter search term",
+        "transaction": "Search",
+        "testData": "query=macbook"
+      },
+      {
+        "step": 3,
+        "action": "Submit search",
+        "transaction": "SubmitSearch"
+      },
+      {
+        "step": 4,
+        "action": "View search results",
+        "transaction": "ViewResults"
+      },
+      {
+        "step": 5,
+        "action": "View product from results",
+        "transaction": "ViewProduct"
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+Step,UserAction,Transaction,TestData
+1,Navigate to home,Start,
+2,Go to register,Register,
+3,Fill registration form,FillRegister,firstname=John,lastname=Doe,email=john@example.com,password=Test123
+4,Submit registration,SubmitRegister,
+5,Logout,Logout,
+6,Login again,Login,
+7,Fill login form,FillLogin,email=john@example.com,password=Test123
+8,Submit login,SubmitLogin,

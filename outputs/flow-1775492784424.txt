@@ -1,0 +1,16 @@
+# Auto-generated flow
+
+# Step 1: Navigate
+NAVIGATE | https://www.starbucks.com
+WAIT | 2000
+SCREENSHOT | 01-start.png
+
+# Step 2: Navigate
+NAVIGATE | https://username: rkavinarvind@gmail.com
+WAIT | 2000
+SCREENSHOT | 01-start.png
+
+# Step 3: Logout
+CLICK | logout
+WAIT | 2000
+SCREENSHOT | 99-logout.png

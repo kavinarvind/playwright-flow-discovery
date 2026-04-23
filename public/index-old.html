@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playwright HAR Recorder</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .main-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .input-section {
+            margin-bottom: 30px;
+        }
+        
+        .input-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .input-textarea {
+            width: 100%;
+            min-height: 250px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+        
+        .input-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .input-hint {
+            margin-top: 10px;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+        
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        .progress-section {
+            display: none;
+            margin-bottom: 30px;
+        }
+        
+        .progress-section.active {
+            display: block;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 40px;
+            background: rgba(10, 14, 39, 0.6);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 25px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            position: relative;
+        }
+        
+        .progress-bar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+            background-size: 200% 100%;
+            animation: gradientSlide 3s ease infinite;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            position: relative;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+        }
+        
+        @keyframes gradientSlide {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .log-container {
+            background: #1e1e1e;
+            border-radius: 8px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+        
+        .log-line {
+            margin-bottom: 8px;
+            padding: 5px;
+            border-radius: 3px;
+        }
+        
+        .log-info {
+            color: #4fc3f7;
+        }
+        
+        .log-success {
+            color: #66bb6a;
+        }
+        
+        .log-error {
+            color: #ef5350;
+            background: rgba(239, 83, 80, 0.1);
+        }
+        
+        .results-section {
+            display: none;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+        
+        .results-section.active {
+            display: block;
+        }
+        
+        .results-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .download-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .download-btn {
+            flex: 1;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(102, 126, 234, 0.5);
+            border-radius: 12px;
+            color: #667eea;
+            text-decoration: none;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: block;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .download-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(102, 126, 234, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .download-btn:hover::before {
+            width: 400px;
+            height: 400px;
+        }
+        
+        .download-btn:hover {
+            background: rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .view-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .view-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+        
+        .browser-preview {
+            margin-top: 25px;
+            background: rgba(10, 14, 39, 0.8);
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            display: none;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .browser-preview::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+            animation: rotate 8s linear infinite;
+        }
+        
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .browser-preview.active {
+            display: block;
+            animation: fadeInUp 0.5s ease-out;
+        }
+        
+        .browser-preview h4 {
+            color: white;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .browser-preview img {
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            z-index: 1;
+            transition: transform 0.3s ease;
+        }
+        
+        .browser-preview img:hover {
+            transform: scale(1.02);
+        }
+        
+        .example-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 4px;
+        }
+        
+        .example-box h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .example-box pre {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: #333;
+            overflow-x: auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 Playwright HAR Recorder</h1>
+            <p>Convert human-readable flows to HAR files with real-time execution viewing</p>
+        </div>
+        
+        <div class="main-card">
+            <div class="input-section">
+                <h2>📝 Enter Your Flow</h2>
+                <textarea id="flowInput" class="input-textarea" placeholder="Enter your flow here...">https://secure.ileadtaxvault.com/accounts/login/?next=/
+
+rkavinarvind@gmail.com
+
+Kavin#il01
+
+Click all the links in sidebar
+
+signout</textarea>
+                <div class="input-hint">
+                    💡 Tip: One instruction per line. URLs, emails, passwords, and commands are auto-detected.
+                </div>
+            </div>
+            
+            <div class="button-group">
+                <button id="startBtn" class="btn btn-primary" onclick="startRecording()">
+                    🚀 Start Recording
+                </button>
+                <button class="btn btn-secondary" onclick="clearFlow()">
+                    🗑️ Clear
+                </button>
+            </div>
+            
+            <div id="progressSection" class="progress-section">
+                <h3>📊 Progress</h3>
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill" style="width: 0%">0%</div>
+                </div>
+                
+                <h3>📺 Live Browser View</h3>
+                <div id="browserPreview" class="browser-preview">
+                    <h4>🌐 Current Browser State</h4>
+                    <img id="browserImage" src="" alt="Browser view">
+                </div>
+                
+                <h3>📝 Live Log</h3>
+                <div id="logContainer" class="log-container"></div>
+            </div>
+            
+            <div id="resultsSection" class="results-section">
+                <h3>✅ Recording Complete!</h3>
+                <div class="download-group">
+                    <a id="downloadHar" class="download-btn" href="#" download>
+                        📥 Download HAR File
+                    </a>
+                    <a id="downloadTrace" class="download-btn" href="#" download>
+                        � Download Trace
+                    </a>
+                </div>
+                
+                <div class="download-group">
+                    <a id="viewTrace" class="download-btn view-btn" href="#" target="_blank">
+                        🔍 View Trace in Browser
+                    </a>
+                </div>
+                
+                <div class="example-box">
+                    <h4>💡 Trace Viewer Features:</h4>
+                    <pre>• Step-by-step action replay
+• Screenshots at every step
+• Network requests timeline
+• Console logs
+• DOM snapshots
+• Performance metrics</pre>
+                </div>
+            </div>
+            
+            <div class="example-box">
+                <h4>📖 Input Format Examples:</h4>
+                <pre>https://your-site.com          ← Website URL
+user@email.com                ← Email (auto-detected)
+MyPassword123!                ← Password (auto-detected)
+Click all the links in sidebar  ← Click all nav links
+signout                       ← Logout</pre>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const socket = io();
+        let currentSessionId = null;
+        
+        socket.on('log', (data) => {
+            if (data.sessionId === currentSessionId) {
+                addLog(data.type, data.message);
+            }
+        });
+        
+        socket.on('progress', (data) => {
+            if (data.sessionId === currentSessionId) {
+                const percent = Math.round((data.current / data.total) * 100);
+                updateProgress(percent, `${data.current}/${data.total}: ${data.step}`);
+            }
+        });
+        
+        socket.on('screenshot', (data) => {
+            if (data.sessionId === currentSessionId) {
+                const img = document.getElementById('browserImage');
+                const preview = document.getElementById('browserPreview');
+                img.src = 'data:image/jpeg;base64,' + data.image;
+                preview.classList.add('active');
+            }
+        });
+        
+        socket.on('complete', (data) => {
+            if (data.sessionId === currentSessionId) {
+                showResults(data.sessionId);
+                // Hide browser preview
+                document.getElementById('browserPreview').classList.remove('active');
+            }
+        });
+        
+        socket.on('error', (data) => {
+            if (data.sessionId === currentSessionId) {
+                addLog('error', 'Recording failed: ' + data.error);
+                enableStartButton();
+            }
+        });
+        
+        async function startRecording() {
+            const input = document.getElementById('flowInput').value.trim();
+            
+            if (!input) {
+                alert('Please enter a flow!');
+                return;
+            }
+            
+            currentSessionId = Date.now().toString();
+            
+            // Reset UI
+            document.getElementById('progressSection').classList.add('active');
+            document.getElementById('resultsSection').classList.remove('active');
+            document.getElementById('logContainer').innerHTML = '';
+            updateProgress(0, 'Starting...');
+            
+            // Disable button
+            const btn = document.getElementById('startBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Recording...';
+            
+            try {
+                const response = await fetch('/api/record', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ input, sessionId: currentSessionId })
+                });
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.error);
+                }
+                
+                addLog('success', 'Recording started successfully!');
+                
+            } catch (error) {
+                addLog('error', 'Failed to start: ' + error.message);
+                enableStartButton();
+            }
+        }
+        
+        function addLog(type, message) {
+            const logContainer = document.getElementById('logContainer');
+            const logLine = document.createElement('div');
+            logLine.className = `log-line log-${type}`;
+            logLine.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logContainer.appendChild(logLine);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+        document.getElementById('viewTrace').href = `/trace/${sessionId}`;
+            
+        function updateProgress(percent, text) {
+            const fill = document.getElementById('progressFill');
+            fill.style.width = percent + '%';
+            fill.textContent = text || percent + '%';
+        }
+        
+        function showResults(sessionId) {
+            document.getElementById('resultsSection').classList.add('active');
+            document.getElementById('downloadHar').href = `/api/download/har/${sessionId}`;
+            document.getElementById('downloadTrace').href = `/api/download/trace/${sessionId}`;
+            enableStartButton();
+            updateProgress(100, '100% Complete!');
+        }
+        
+        function enableStartButton() {
+            const btn = document.getElementById('startBtn');
+            btn.disabled = false;
+            btn.innerHTML = '🚀 Start Recording';
+        }
+        
+        function clearFlow() {
+            document.getElementById('flowInput').value = '';
+            document.getElementById('progressSection').classList.remove('active');
+            document.getElementById('browserPreview').classList.remove('active');
+            document.getElementById('resultsSection').classList.remove('active');
+        }
+    </script>
+</body>
+</html>

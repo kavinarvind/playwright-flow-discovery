@@ -1,0 +1,10 @@
+# Auto-generated flow
+
+# Step 1: Navigate links
+CLICK_ALL_LINKS | nav-links
+WAIT | 2000
+
+# Step 2: Logout
+CLICK | logout
+WAIT | 2000
+SCREENSHOT | 99-logout.png
